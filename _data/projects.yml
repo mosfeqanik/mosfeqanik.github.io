@@ -2,6 +2,42 @@
 # image: path under images/project/web/ (resized copies of images/project/*)
 # links: optional list of { label, url }
 
+- name: MOBL Website
+  year: "2026"
+  tags: [Next.js, TypeScript, Real estate]
+  client: Manha Odita Builders Limited · Codzen
+  image: images/project/web/mobl.jpg
+  summary: >-
+    Website for a Dhaka property developer: a filterable project catalogue
+    with a page for each building, a team page, visit booking and a
+    land-owner enquiry form.
+  links:
+    - { label: Website, url: "https://moblbd.com" }
+
+- name: Prakolpo Landing Page
+  year: "2026"
+  tags: [Next.js, Three.js, GSAP]
+  client: Prakolpo · Codzen
+  image: images/project/web/prakolpo-landing.jpg
+  summary: >-
+    Product site for the Prakolpo ERP, in Bangla and English. A 3D building
+    goes up as you scroll, and demo requests go straight into the ERP as
+    sales leads.
+  links:
+    - { label: Website, url: "https://prakolpo.com" }
+
+- name: Prakolpo ERP
+  year: "2026"
+  tags: [Next.js, .NET, SaaS]
+  client: Prakolpo · Codzen
+  image: images/project/web/prakolpo-erp.jpg
+  summary: >-
+    Construction and real-estate ERP that follows a project from land to
+    handover: budgets, daily site reports, purchasing, stock, sales and
+    accounting on one set of numbers.
+  links:
+    - { label: Product site, url: "https://prakolpo.com" }
+
 - name: Togumogu Parenting App
   year: "2024"
   tags: [Flutter, Health, E-commerce]
