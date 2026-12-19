@@ -24,7 +24,31 @@ If neither is available (fresh machine), install Jekyll the same way before prev
 - `sass/tooplate-style.scss` is the source of `css/tooplate-style.css`. There is no configured Sass compiler in this repo (no package.json) — if you edit the `.scss`, compile it manually (e.g. with the `sass` CLI: `sass sass/tooplate-style.scss css/tooplate-style.css`) and keep both files in sync. If you only need a small style tweak, editing `css/tooplate-style.css` directly and mirroring the change in the `.scss` is acceptable.
 - Deployment is implicit: this is the root of a GitHub Pages user site, so anything pushed to the default branch is live immediately at the site URL (after GitHub's Jekyll build completes, usually under a minute).
 
-## Structure
+## Structure (current design)
+
+The live page uses a framework-free redesign (no Bootstrap/jQuery):
+
+- `index.html` — `<head>` meta, then `{% include site/*.html %}` for each section, then `js/site.js`.
+- `_includes/site/` — `nav`, `hero` (headline + stats), `work` (#work), `about` (#about + #services), `experience` (#experience), `contact` (#contact, Formspree form), `footer`.
+- `_data/projects.yml` — the project cards (name, year, tags, client, image, summary, links). Add/edit projects here, not in HTML.
+- `_data/experience.yml` — `jobs` and `education` lists for the Experience section.
+- `css/site.css` — all styles; colour tokens on `:root`, dark mode via `prefers-color-scheme` and `data-theme`.
+- `js/site.js` — theme toggle, mobile menu, reveal-on-scroll, form validation.
+- `images/project/web/` — 1600px-wide resized copies of `images/project/*` used by the cards (originals are ~6400px). Resize new screenshots the same way before adding them.
+- `images/avatar.jpg` — headshot cropped from the banner image.
+
+## React + TypeScript version (`react/`)
+
+A Vite + React 19 + TypeScript port of the same page lives in `react/`. It is **not** what GitHub Pages serves yet (the live site is still the Jekyll build above; `react/` is listed under `exclude` in `_config.yml`).
+
+- `cd react && npm install`, then `npm run dev` (dev server), `npm run build` (typecheck + build to `react/dist/`), `npm run preview`.
+- Content: `react/src/data/projects.ts` (project cards) and `react/src/data/profile.ts` (bio, stats, services, jobs, education, socials). These duplicate `_data/*.yml`: keep both in sync while both versions exist.
+- Hero: headline on the left, a fan of five tilted phone screens on the right (`FAN` in `Hero.tsx`, styles `.hero__top` / `.fan*` in `site.css`; three cards on phones). The screens in `react/public/images/hero/` are straightened crops of the project posters.
+- Components: `react/src/components/` (Nav, Hero, Work, About + services, Experience, Contact with Formspree form, Footer). Hooks: `useTheme` (dark mode toggle), `useReveal` (fade-in on scroll), `useDissolveTitles` (pixel-dust cursor effect on every `h1`/`h2`: a per-heading low-res mask canvas applied as CSS `mask-image`, plus one fixed full-screen canvas for the particles; off on touch screens and with reduced motion).
+- Selected work (`Work.tsx` + `styles/work-stage.css`) differs from the Jekyll version: a starfield "stage" (its own `--st-*` colour variables, light by default and dark under the dark theme) with a category index filter, a bubble cluster around a centre preview, a "Now showing" panel and a `<dialog>` for project details. Bubble positions are the hand-placed `SLOTS` array (11 slots, one per project); adding a 12th project needs a new non-overlapping slot. Filter categories come from `CATEGORIES` / each project's `categories` in `projects.ts`. Each bubble shows the project's `mark`: a logo image (`react/public/images/logos/`, cropped from the mockup posters), a two-colour wordmark, or an icon badge (`ICON_PATHS` in `Work.tsx`); the full mockup appears in the centre circle and the dialog. Until a bubble is hovered (`activeIndex` is `null`), the centre circle shows the CodZen icon and "Now showing" shows the full CodZen logo (`CodzenLogo.tsx`, SVG paths taken from codzen.com, drawn in `currentColor`). Always run `npm run build` after CSS changes: the dev server tolerates invalid CSS that the production minifier rejects.
+- Styles: `react/src/styles/site.css` is a copy of `css/site.css`. Images are copied into `react/public/images/`.
+
+## Structure (legacy Tooplate template, no longer referenced by index.html)
 
 - `index.html` — the page shell: `<head>`, front matter (`---\n---`, required to trigger Jekyll's Liquid processing), the `{% include %}` calls for each section, and the closing `<script>` tags/inline form-validation script.
 - `_includes/` — one file per section, each pulled into `index.html` via `{% include %}`: `nav.html`, `about.html` (`#about`), `projects.html` (`#project`), `resume.html` (`#resume`, Experiences + Education), `contact.html` (`#contact`), `footer.html`. Content edits (bio, project list, resume/experience entries, contact info) happen in the relevant include file, not `index.html`.
