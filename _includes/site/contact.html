@@ -1,0 +1,34 @@
+<section class="section wrap" id="contact">
+  <p class="eyebrow">(Contact)</p>
+  <div class="contact">
+    <div class="contact__intro reveal">
+      <h2 class="contact__title">Let's build something good together.</h2>
+      <a class="contact__email" href="mailto:mosfeqanik@icloud.com">mosfeqanik@icloud.com</a>
+      <p class="muted">Also available for freelance work on
+        <a href="https://www.upwork.com/freelancers/~01fd06f2ada89be11d" target="_blank" rel="noopener">Upwork</a> and
+        <a href="https://www.fiverr.com/mosfeqanik_" target="_blank" rel="noopener">Fiverr</a>.
+      </p>
+    </div>
+
+    <form class="form reveal" action="https://formspree.io/f/meqylgqa" method="POST" id="contactForm" novalidate>
+      <div class="form__row">
+        <label>
+          <span>Name</span>
+          <input type="text" name="name" id="name" autocomplete="name">
+          <small class="form__error" id="nameError" hidden>Please enter your name.</small>
+        </label>
+        <label>
+          <span>Email</span>
+          <input type="email" name="email" id="email" autocomplete="email">
+          <small class="form__error" id="emailError" hidden>Please enter a valid email.</small>
+        </label>
+      </div>
+      <label>
+        <span>Message</span>
+        <textarea name="message" id="message" rows="5"></textarea>
+        <small class="form__error" id="messageError" hidden>Please enter a message.</small>
+      </label>
+      <button class="btn btn--primary" type="submit">Send message <span aria-hidden="true">↗</span></button>
+    </form>
+  </div>
+</section>

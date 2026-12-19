@@ -1,0 +1,106 @@
+# Featured work, shown in order on the home page.
+# image: path under images/project/web/ (resized copies of images/project/*)
+# links: optional list of { label, url }
+
+- name: Togumogu Parenting App
+  year: "2024"
+  tags: [Flutter, Health, E-commerce]
+  client: Togumogu Pvt Ltd
+  image: images/project/web/project-image01.jpg
+  summary: >-
+    Led the team behind a parenting super-app: growth tracker, baby-care shop,
+    video doctor consultations, an AI-powered community and QR event check-in.
+    Tuned performance for faster load times and smoother interactions.
+  links:
+    - { label: App Store, url: "https://apps.apple.com/in/app/togumogu-parenting-app/id1525998180" }
+    - { label: Google Play, url: "https://play.google.com/store/apps/details?id=com.togumogu" }
+
+- name: Smart Bhumipedia
+  tags: [Flutter, Government, AI]
+  client: Ministry of Land, Bangladesh
+  image: images/project/web/project-image10.jpg
+  summary: >-
+    All land-related information in one app, with an AI-powered chatbot
+    virtual advisor and an e-reader for land acts, rules and gazettes.
+
+- name: IDSDP — Mochta Citizen & Office
+  year: "2022–23"
+  tags: [Flutter, Government, Platform]
+  client: Ministry of Chittagong Hill Tracts Affairs · Dream71
+  image: images/project/web/project-image09.jpg
+  summary: >-
+    Citizen and office apps for an integrated digital service platform:
+    authentication, dashboards, schemes, scholarships, vendor enlistment,
+    job applications and a custom admin.
+  links:
+    - { label: Citizen app, url: "https://play.google.com/store/apps/details?id=com.service.mochta" }
+    - { label: Office app, url: "https://play.google.com/store/apps/details?id=com.mochta.admin.mochta_admin" }
+
+- name: SSK Survey — Rural & Urban
+  year: "2022–23"
+  tags: [Flutter, Government, Health]
+  client: Shasthyo Surokhsha Karmasuchi · Dream71
+  image: images/project/web/project-image08.jpg
+  summary: >-
+    Field data-collection apps for a national health programme, with dynamic
+    forms, validation, offline data caching and employee tracking.
+  links:
+    - { label: Rural app, url: "https://play.google.com/store/apps/details?id=bd.gov.ssk.survey.ssksurveyrural" }
+    - { label: Urban app, url: "https://play.google.com/store/apps/details?id=bd.gov.ssk.survey.ssksurveyurban" }
+
+- name: CDSP Krishi
+  year: "2022–23"
+  tags: [Flutter, Agriculture, LMS]
+  client: Char Development and Settlement Project · Dream71
+  image: images/project/web/project-image06.jpg
+  summary: >-
+    Agriculture app for farmers: market prices, news, video tutorials and
+    crop-problem counselling via audio, image and video uploads.
+  links:
+    - { label: Google Play, url: "https://play.google.com/store/apps/details?id=bd.org.cdsp.cdsp_krishi" }
+
+- name: RuBIMS
+  year: "2022–23"
+  tags: [Flutter, Government, Infrastructure]
+  client: LGED · Dream71
+  image: images/project/web/project-image13.jpg
+  summary: >-
+    Inspection app for supervisors to record the health condition and
+    inventory of bridges and culverts, with defect photos and ratings.
+  links:
+    - { label: Google Play, url: "https://play.google.com/store/apps/details?id=bd.gov.lged.rubims&hl=en&gl=US" }
+
+- name: Event Management App
+  tags: [Flutter, Events, Real-time]
+  image: images/project/web/project-image11.jpg
+  summary: >-
+    Event discovery and ticket booking with a map view, bill splitting
+    between friends and WebSocket chat.
+
+- name: Food Delivery App
+  tags: [Flutter, Food, Payments]
+  image: images/project/web/project-image02.jpg
+  summary: >-
+    Restaurant discovery, real-time order tracking, multiple payment options,
+    reordering, address management and delivery scheduling.
+
+- name: Arabic Food Ordering App
+  tags: [Flutter, Food, RTL]
+  image: images/project/web/project-image05.jpg
+  summary: >-
+    Right-to-left food ordering app with cuisines, trending recipes,
+    item variations and add-ons, checkout and customer support.
+
+- name: Fitness & Yoga App
+  tags: [Flutter, Health, Fitness]
+  image: images/project/web/project-image07.jpg
+  summary: >-
+    Workout classes and progress tracking, with timers and reminders,
+    nutrition and meal plans, and gamification.
+
+- name: E-Learning Platform
+  tags: [Flutter, Education, LMS]
+  image: images/project/web/project-image12.jpg
+  summary: >-
+    Multilingual language-learning app with video and audio lessons,
+    course levels, offline downloads and an e-reader.

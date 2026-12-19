@@ -1,0 +1,31 @@
+<section class="section wrap" id="work">
+  <p class="eyebrow">(Selected work)</p>
+  <div class="section__head">
+    <h2>Selected work</h2>
+    <p class="muted">Apps I've designed, built and shipped, from national government platforms to consumer products.</p>
+  </div>
+
+  <div class="work-grid">
+    {% for p in site.data.projects %}
+    <article class="card reveal">
+      <div class="card__media">
+        <img src="{{ p.image }}" alt="{{ p.name }} app screens" loading="lazy" width="1600" height="1200">
+      </div>
+      <div class="card__body">
+        <div class="card__title">
+          <h3>{{ p.name }}</h3>
+          {% if p.year %}<span class="muted">{{ p.year }}</span>{% endif %}
+        </div>
+        <p class="card__tags">{{ p.tags | join: " · " }}</p>
+        {% if p.client %}<p class="card__client">{{ p.client }}</p>{% endif %}
+        <p class="card__text muted">{{ p.summary }}</p>
+        {% if p.links %}
+        <p class="card__links">
+          {% for l in p.links %}<a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.label }} ↗</a>{% endfor %}
+        </p>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
