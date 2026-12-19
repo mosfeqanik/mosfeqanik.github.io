@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Prakolpo">
+  <defs>
+    <clipPath id="prakolpo-hex">
+      <path d="M32 4 L56.2 18 L56.2 46 L32 60 L7.8 46 L7.8 18 Z" />
+    </clipPath>
+  </defs>
+  <g fill="#0b0b0d" stroke="#0b0b0d">
+    <g clip-path="url(#prakolpo-hex)" stroke="none">
+      <path d="M14 41h6.5v21H14z" />
+      <path d="M21.3 33h5v29h-5z" />
+      <path d="M27.1 17h3.5v7h4.9v38h-8.4z" />
+      <path d="M36.3 30h5.7v32h-5.7z" />
+      <path d="M42.8 38H49v24h-6.2z" />
+    </g>
+    <path d="M32 4 L56.2 18 L56.2 46 L32 60 L7.8 46 L7.8 18 Z"
+          fill="none" stroke-width="4.5" stroke-linejoin="miter" />
+  </g>
+</svg>

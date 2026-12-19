@@ -7,21 +7,24 @@ type Filter = 'All' | Category
 
 /**
  * Bubble positions around the centre preview, as % of the square stage:
- * cx/cy = centre point, d = diameter. Hand-placed so no two circles overlap
- * and none touch the centre circle (which is 40% wide at 50/50).
+ * cx/cy = centre point, d = diameter. 14 slots evenly spaced on a ring, alternating
+ * large/outer and small/inner, so no two circles overlap and none touch the centre circle (which is 40% wide at 50/50).
  */
 const SLOTS: { cx: number; cy: number; d: number }[] = [
-  { cx: 30, cy: 14, d: 18 },
-  { cx: 52, cy: 9, d: 17 },
-  { cx: 73, cy: 16, d: 16 },
-  { cx: 87, cy: 36, d: 18 },
-  { cx: 87, cy: 61, d: 20 },
-  { cx: 74, cy: 84, d: 16 },
-  { cx: 52, cy: 90, d: 17 },
-  { cx: 30, cy: 84, d: 18 },
-  { cx: 13, cy: 64, d: 17 },
-  { cx: 12, cy: 39, d: 18 },
-  { cx: 12, cy: 16, d: 13 },
+  { cx: 50, cy: 8.5, d: 17 },
+  { cx: 65.8, cy: 17.1, d: 15 },
+  { cx: 82.4, cy: 24.1, d: 17 },
+  { cx: 85.6, cy: 41.9, d: 15 },
+  { cx: 90.5, cy: 59.2, d: 17 },
+  { cx: 78.5, cy: 72.8, d: 15 },
+  { cx: 68, cy: 87.4, d: 17 },
+  { cx: 50, cy: 86.5, d: 15 },
+  { cx: 32, cy: 87.4, d: 17 },
+  { cx: 21.5, cy: 72.8, d: 15 },
+  { cx: 9.5, cy: 59.2, d: 17 },
+  { cx: 14.4, cy: 41.9, d: 15 },
+  { cx: 17.6, cy: 24.1, d: 17 },
+  { cx: 34.2, cy: 17.1, d: 15 },
 ]
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -58,8 +61,8 @@ export function Work() {
       <div className="work-stage__inner wrap">
         <div className="work-stage__side">
           <div>
-            <p className="eyebrow work-stage__eyebrow">(Portfolio · {pad(projects.length)} apps)</p>
-            <h2 id="work-title" className="work-stage__title">Apps I’ve shipped</h2>
+            <p className="eyebrow work-stage__eyebrow">(Portfolio · {pad(projects.length)} projects)</p>
+            <h2 id="work-title" className="work-stage__title">Work I’ve shipped</h2>
           </div>
 
           <div>
@@ -83,8 +86,8 @@ export function Work() {
           </div>
 
           <p className="work-stage__about">
-            Apps I’ve designed, built and shipped, from national government platforms to consumer products used by
-            100K+ people.
+            Apps, websites and business software I’ve worked on, from national government platforms to consumer
+            products used by 100K+ people.
           </p>
         </div>
 
@@ -155,7 +158,7 @@ export function Work() {
               <div>
                 <p className="work-stage__label"><span className="sq" aria-hidden="true" />Currently at</p>
                 <p className="now__name">Codzen</p>
-                <p className="now__meta">Software Engineer III · hover an app to preview it</p>
+                <p className="now__meta">Software Engineer III · hover a project to preview it</p>
               </div>
             </>
           ) : (
@@ -246,7 +249,7 @@ function ProjectDialog({ project, index, onClose }: { project: Project | null; i
               <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
           </button>
-          <img className="project-dialog__img" src={project.image} alt={`${project.name} app screens`} />
+          <img className="project-dialog__img" src={project.image} alt={`${project.name} screens`} />
           <div className="project-dialog__text">
             <p className="card__tags">
               [{pad(index + 1)}] {project.tags.join(' · ')}
