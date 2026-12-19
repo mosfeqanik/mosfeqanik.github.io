@@ -1,0 +1,35 @@
+# Work history, newest first. Shown as a compact list on the home page.
+jobs:
+  - years: "Present"
+    title: Software Engineer III
+    company: Codzen
+  - years: "2024"
+    title: Sr. Software Engineer
+    company: Togumogu Pvt Ltd
+  - years: "2022 — 23"
+    title: Software Engineer
+    company: Dream71 Bangladesh
+  - years: "2021 — 22"
+    title: Mobile Application Developer
+    company: Pondit
+  - years: "2020 — 21"
+    title: Software Engineer
+    company: genXmultiplexer
+  - years: "2020"
+    title: Frontend Developer
+    company: Wizard Technology Bangladesh
+  - years: "2018 — 19"
+    title: Intern (FTFL, LICT)
+    company: naztech Inc
+
+education:
+  - years: "2021"
+    title: Certified Flutter Mobile App Developer
+    company: Pondit
+    link: "https://drive.google.com/file/d/1stHImphFSgC0nDg7ZzsV8lgXCUq5i-bH/view?usp=sharing"
+  - years: "2018"
+    title: B.Sc. in Computer Science & Engineering
+    company: Daffodil International University
+  - years: "2013"
+    title: Higher School Certificate (Science)
+    company: BCIC College

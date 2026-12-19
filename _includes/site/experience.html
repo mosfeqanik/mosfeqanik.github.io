@@ -1,0 +1,27 @@
+<section class="section wrap" id="experience">
+  <p class="eyebrow">(Experience)</p>
+  <div class="section__head">
+    <h2>Where I've worked</h2>
+  </div>
+
+  <ol class="xp reveal">
+    {% for j in site.data.experience.jobs %}
+    <li class="xp__row">
+      <span class="xp__years muted">{{ j.years }}</span>
+      <span class="xp__title">{{ j.title }}</span>
+      <span class="xp__company muted">{{ j.company }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+
+  <h3 class="xp__sub">Education</h3>
+  <ol class="xp reveal">
+    {% for j in site.data.experience.education %}
+    <li class="xp__row">
+      <span class="xp__years muted">{{ j.years }}</span>
+      <span class="xp__title">{% if j.link %}<a href="{{ j.link }}" target="_blank" rel="noopener">{{ j.title }} ↗</a>{% else %}{{ j.title }}{% endif %}</span>
+      <span class="xp__company muted">{{ j.company }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>

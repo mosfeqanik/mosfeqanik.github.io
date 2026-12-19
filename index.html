@@ -21,87 +21,36 @@
   <meta name="twitter:description" content="Senior Mobile Software Engineer with 5+ years leading Flutter, Android & iOS projects, now expanding into Java Spring and ASP.NET backend development.">
   <meta name="twitter:image" content="https://raw.githubusercontent.com/mosfeqanik/mosfeqanik.github.io/refs/heads/master/images/md_mosfeq_anik_sr_software_Engineer.jpg">
   <meta name="keywords" content="md mosfeq anik, mosfeqanik, Senior Mobile Software Engineer, Flutter Developer, Android Developer, iOS Developer, Java Spring, ASP.NET, Dhaka Bangladesh software engineer">
-  <link rel="stylesheet" href="css/bootstrap.min.css">
-  <link rel="stylesheet" href="css/unicons.css">
-  <link rel="stylesheet" href="css/owl.carousel.min.css">
-  <link rel="stylesheet" href="css/owl.theme.default.min.css">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <meta property="fb:app_id" content="620414147141357" />
-
-  <!-- MAIN STYLE -->
-  <link rel="stylesheet" href="css/tooplate-style.css">
-
-
+  <meta name="theme-color" content="#fafaf9">
+  <script>
+    try { var t = localStorage.getItem("theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/site.css">
 </head>
 
 <body>
 
-  {% include nav.html %}
+  {% include site/nav.html %}
 
-  {% include about.html %}
+  <main>
+    {% include site/hero.html %}
 
-  {% include stats.html %}
+    {% include site/work.html %}
 
-  {% include projects.html %}
+    {% include site/about.html %}
 
-  {% include resume.html %}
+    {% include site/experience.html %}
 
-  {% include contact.html %}
+    {% include site/contact.html %}
+  </main>
 
-  {% include footer.html %}
+  {% include site/footer.html %}
 
-  <script src="js/jquery-3.3.1.min.js"></script>
-  <script src="js/popper.min.js"></script>
-  <script src="js/bootstrap.min.js"></script>
-  <script src="js/Headroom.js"></script>
-  <script src="js/jQuery.headroom.js"></script>
-  <script src="js/owl.carousel.min.js"></script>
-  <script src="js/smoothscroll.js"></script>
-  <script src="js/custom.js"></script>
-<script>
-  document.getElementById("contactForm").addEventListener("submit", function (event) {
-    let isValid = true;
-
-    // Get form fields
-    const name = document.getElementById("name").value.trim();
-    const email = document.getElementById("email").value.trim();
-    const message = document.getElementById("message").value.trim();
-
-    // Get error message elements
-    const nameError = document.getElementById("nameError");
-    const emailError = document.getElementById("emailError");
-    const messageError = document.getElementById("messageError");
-
-    // Reset error messages
-    nameError.style.display = "none";
-    emailError.style.display = "none";
-    messageError.style.display = "none";
-
-    // Validate name
-    if (name === "") {
-      nameError.style.display = "block";
-      isValid = false;
-    }
-
-    // Validate email
-    const emailPattern = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    if (email === "" || !emailPattern.test(email)) {
-      emailError.style.display = "block";
-      isValid = false;
-    }
-
-    // Validate message
-    if (message === "") {
-      messageError.style.display = "block";
-      isValid = false;
-    }
-
-    // Prevent form submission if validation fails
-    if (!isValid) {
-      event.preventDefault();
-    }
-  });
-</script>
+  <script src="js/site.js"></script>
 </body>
 
 </html>
