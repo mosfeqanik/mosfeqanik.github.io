@@ -37,6 +37,12 @@ The live page uses a framework-free redesign (no Bootstrap/jQuery):
 - `images/project/web/` — 1600px-wide resized copies of `images/project/*` used by the cards (originals are ~6400px). Resize new screenshots the same way before adding them.
 - `images/avatar.jpg` — headshot cropped from the banner image.
 
+## Share card and SEO tags
+
+- The title, description, keywords, Open Graph/X tags, canonical link and JSON-LD live in the `<head>` of both `index.html` and `react/index.html`. Keep the two in sync. When the job title, employer or social links change, update the JSON-LD too.
+- `images/share-card.jpg` (1200×630, keep it under 300 KB) is the link-preview image. Its source is `design/share-card.html` (not published). To regenerate it, screenshot that page with headless Chrome at 1200×630 and save as JPEG, then copy it to `react/public/images/`. Keep text out of the bottom-left fifth, where X overlays its own label.
+- `robots.txt` and `sitemap.xml` are plain files at the root, with copies in `react/public/`.
+
 ## React + TypeScript version (`react/`)
 
 A Vite + React 19 + TypeScript port of the same page lives in `react/`. It is **not** what GitHub Pages serves yet (the live site is still the Jekyll build above; `react/` is listed under `exclude` in `_config.yml`).

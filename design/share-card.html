@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Source of images/share-card.jpg (1200x630). See "Share card and SEO tags" in CLAUDE.md. -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=block">
+<style>
+*{box-sizing:border-box;margin:0}
+body{width:1200px;height:630px;overflow:hidden;background:#fafaf9;color:#18181b;font-family:Inter,sans-serif;position:relative}
+.l{position:absolute;left:64px;top:68px;width:580px}
+.id{display:flex;gap:22px;align-items:center;margin-bottom:44px}
+.id img{width:96px;height:96px;border-radius:50%}
+.id b{display:block;font-size:38px;letter-spacing:-.025em;line-height:1.2}
+.id span{font-size:28px;color:#5f5f67;letter-spacing:-.01em}
+h1{font-size:76px;line-height:1.05;letter-spacing:-.04em;font-weight:700;margin-bottom:24px}
+p{font-size:36px;line-height:1.28;font-weight:500;letter-spacing:-.02em;color:#3f3f46;white-space:nowrap}
+p i{font-style:normal;font-weight:700;color:#6d5dfc}
+.c{position:absolute;left:900px;top:315px;width:var(--w);aspect-ratio:360/780;border-radius:28px;overflow:hidden;z-index:var(--z);
+box-shadow:0 0 0 1px #e7e5e4,0 20px 44px rgba(24,24,27,.2);transform:translate(-50%,-50%) translate(var(--x),var(--y)) rotate(var(--r))}
+.c>img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.05)}
+#ssk{background:#a5daf6}
+#ssk img{position:absolute;left:0;top:0;width:1600px;height:1200px;max-width:none;transform-origin:0 0}
+</style>
+<div class="l"><div class="id"><img src="../images/avatar.jpg"><div><b>Md Mosfeq Anik</b><span>Software Engineer III at Codzen</span></div></div>
+<h1>Senior Software Engineer</h1>
+<p>Flutter, Android &amp; iOS apps<br>used by <i>100K+ people</i></p></div>
+<div class="c" style="--x:-146px;--y:26px;--r:-8deg;--w:204px;--z:1"><img src="../react/public/images/hero/event-discover.jpg"></div>
+<div class="c" id="ssk" style="--x:0px;--y:0px;--r:0deg;--w:240px;--z:2"><img src="../images/project/project-image08.jpg"></div>
+<div class="c" style="--x:150px;--y:26px;--r:8deg;--w:204px;--z:1"><img src="../react/public/images/hero/bhumipedia.jpg"></div>
+<script>
+// map the tilted phone screen's four corners onto the flat card
+const s=[[433,352],[722,317],[794,955],[508,988]],d=[[0,0],[240,0],[240,520],[0,520]],A=[],b=[];
+s.forEach(([x,y],i)=>{const[u,v]=d[i];A.push([x,y,1,0,0,0,-u*x,-u*y],[0,0,0,x,y,1,-v*x,-v*y]);b.push(u,v)});
+for(let i=0;i<8;i++){let p=i;for(let r=i;r<8;r++)if(Math.abs(A[r][i])>Math.abs(A[p][i]))p=r;[A[i],A[p]]=[A[p],A[i]];[b[i],b[p]]=[b[p],b[i]];
+for(let r=0;r<8;r++)if(r!=i){const f=A[r][i]/A[i][i];for(let c=i;c<8;c++)A[r][c]-=f*A[i][c];b[r]-=f*b[i]}}
+const h=b.map((v,i)=>v/A[i][i]);
+document.querySelector('#ssk img').style.transform=`matrix3d(${[h[0],h[3],0,h[6],h[1],h[4],0,h[7],0,0,1,0,h[2],h[5],0,1]})`;
+</script>

@@ -28,7 +28,7 @@ export const profile = {
   resumeUrl: 'https://drive.google.com/file/d/1zH4tzIYXsvXGHMS_Z_7SJdC9Y4bsr87p/view?usp=sharing',
   formspreeUrl: 'https://formspree.io/f/meqylgqa',
   lead:
-    'I lead teams from first idea to final launch: clear plans, code reviews, steady releases and honest updates for clients along the way. Currently at Codzen, previously leading the team at Togumogu.',
+    'I’m a Flutter developer who leads teams from first idea to final launch: clear plans, code reviews, steady releases and honest updates for clients along the way. Currently at Codzen, previously leading the team at Togumogu.',
   statement: 'Great products aren’t just coded. They’re crafted through empathy, innovation and precision.',
   bio: [
     'I’m a Senior Software Engineer, currently Software Engineer III at Codzen, with 5+ years of experience across Flutter, Android and iOS. I’ve helped 18+ organizations ship scalable, high-performing products, from national health and land-information platforms in Bangladesh to a parenting super-app used by families every day.',
