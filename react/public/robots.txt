@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://mosfeqanik.github.io/sitemap.xml
