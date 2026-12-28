@@ -177,17 +177,26 @@
   background: var(--st-hole);
   box-shadow: 0 0 0 1px var(--st-ring), 0 12px 30px var(--st-shadow);
   transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s ease, box-shadow 0.25s, filter 0.35s ease;
-  /* float bobs the bubble (translate); orbit-counter cancels the ring's turn (rotate) */
-  animation: bubble-float 6s ease-in-out var(--float-delay, 0s) infinite, orbit-counter var(--orbit-time) linear infinite;
+  /* cancels the ring's turn, using the same angle, so logos are always upright */
+  rotate: calc(-1 * var(--orbit-angle));
+  animation: bubble-float 6s ease-in-out var(--float-delay, 0s) infinite;
 }
 
 /* Slow turn of the whole ring around the centre. Paused while the pointer is
    on the cluster so bubbles are easy to hover and click. */
 .cluster { --orbit-time: 120s; }
+/* One animated angle shared by the ring and its bubbles. Two separate animations
+   can drift apart (e.g. when a bubble is added later), which tilts the logos. */
+@property --orbit-angle {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
+}
 .cluster__orbit {
   position: absolute;
   inset: 0;
   pointer-events: none; /* let clicks reach the hub underneath */
+  rotate: var(--orbit-angle);
   animation: orbit var(--orbit-time) linear infinite;
 }
 .cluster__orbit .bubble:not(.is-dim) { pointer-events: auto; }
@@ -202,8 +211,7 @@
   filter: blur(3px) grayscale(1);
   opacity: 0.5;
 }
-@keyframes orbit { to { rotate: 360deg; } }
-@keyframes orbit-counter { to { rotate: -360deg; } }
+@keyframes orbit { to { --orbit-angle: 360deg; } }
 /* What a bubble shows: logo, wordmark or icon badge */
 .mark {
   position: absolute;

@@ -43,7 +43,7 @@ export const profile = {
 
 export const stats: Stat[] = [
   { value: '5+', label: 'Years building and leading' },
-  { value: '11+', label: 'Projects delivered' },
+  { value: '14+', label: 'Projects delivered' },
   { value: '18+', label: 'Clients & organizations served' },
   { value: '100K+', label: 'Users reached' },
 ]

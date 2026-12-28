@@ -3,7 +3,7 @@ export interface ProjectLink {
   url: string
 }
 
-export const CATEGORIES = ['Government', 'Health', 'Commerce', 'Education', 'Consumer'] as const
+export const CATEGORIES = ['Government', 'Health', 'Commerce', 'Education', 'Real estate', 'Consumer'] as const
 export type Category = (typeof CATEGORIES)[number]
 
 export type MarkIcon = 'ticket' | 'bag' | 'dumbbell' | 'cap'
@@ -31,6 +31,42 @@ const logo = (file: string) => `${import.meta.env.BASE_URL}images/logos/${file}`
 
 // Featured work, shown in this order on the page.
 export const projects: Project[] = [
+  {
+    name: 'MOBL Website',
+    categories: ['Real estate'],
+    year: '2026',
+    tags: ['Next.js', 'TypeScript', 'Real estate'],
+    client: 'Manha Odita Builders Limited · Codzen',
+    image: img('mobl.jpg'),
+    mark: { kind: 'logo', src: logo('mobl.png'), fit: 'cover' },
+    summary:
+      'Website for a Dhaka property developer: a filterable project catalogue with a page for each building, a team page, visit booking and a land-owner enquiry form.',
+    links: [{ label: 'Website', url: 'https://moblbd.com' }],
+  },
+  {
+    name: 'Prakolpo Landing Page',
+    categories: ['Real estate'],
+    year: '2026',
+    tags: ['Next.js', 'Three.js', 'GSAP'],
+    client: 'Prakolpo · Codzen',
+    image: img('prakolpo-landing.jpg'),
+    mark: { kind: 'logo', src: logo('prakolpo-wordmark.svg'), fit: 'cover', bg: '#0B0B0D' },
+    summary:
+      'Product site for the Prakolpo ERP, in Bangla and English. A 3D building goes up as you scroll, and demo requests go straight into the ERP as sales leads.',
+    links: [{ label: 'Website', url: 'https://prakolpo.com' }],
+  },
+  {
+    name: 'Prakolpo ERP',
+    categories: ['Real estate'],
+    year: '2026',
+    tags: ['Next.js', '.NET', 'SaaS'],
+    client: 'Prakolpo · Codzen',
+    image: img('prakolpo-erp.jpg'),
+    mark: { kind: 'logo', src: logo('prakolpo-mark.svg'), fit: 'contain', bg: '#FFFFFF' },
+    summary:
+      'Construction and real-estate ERP that follows a project from land to handover: budgets, daily site reports, purchasing, stock, sales and accounting on one set of numbers.',
+    links: [{ label: 'Product site', url: 'https://prakolpo.com' }],
+  },
   {
     name: 'Togumogu Parenting App',
     categories: ['Health', 'Commerce'],

@@ -34,7 +34,7 @@ export function Hero() {
           </h1>
         </div>
 
-        <a className="fan reveal" href="#work" aria-label="See the apps I’ve shipped">
+        <a className="fan reveal" href="#work" aria-label="See the work I’ve shipped">
           {FAN.map((c, i) => (
             <figure
               key={c.name}
