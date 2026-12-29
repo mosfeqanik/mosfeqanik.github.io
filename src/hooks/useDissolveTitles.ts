@@ -15,7 +15,7 @@ import { useEffect } from 'react'
  * Skipped on touch screens and when the visitor prefers reduced motion.
  */
 
-const SELECTOR = 'h1, h2'
+const SELECTOR = 'h1, h2:not(.work-stage__title)' // that one moves by itself
 const MASK_SCALE = 0.5 // mask canvas resolution relative to the element
 const BLOCK = 2 // size of an erased block in mask pixels (so 4 CSS px)
 const HOLE_LIFE = 750 // ms for a hole to heal

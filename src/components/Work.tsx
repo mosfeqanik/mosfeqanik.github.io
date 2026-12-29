@@ -1,20 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CATEGORIES, projects, type Category, type Mark, type MarkIcon, type Project } from '../data/projects'
-import { createRibbon, type Ribbon } from '../ribbon'
+import { clamp, createRibbon, easeOut, LANDED, mix, span, type Ribbon } from '../ribbon'
 import '../styles/work-stage.css'
 
 type Filter = 'All' | Category
 
 const pad = (n: number) => String(n).padStart(2, '0')
+/** When the ribbon can show. Keep in step with the media query in work-stage.css. */
+const RIBBON_QUERY = '(prefers-reduced-motion: no-preference) and (min-height: 480px)'
 const IMAGES = projects.map(p => p.image)
 
+/**
+ * Scrolling through this section sends the projects along a 3D ribbon and into a grid.
+ * The grid is ordinary HTML: the canvas draws each card onto its button's `.slot__thumb`.
+ * Without WebGL2, JavaScript or motion, or on a very short screen, the same grid shows plain images instead.
+ */
 export function Work() {
   const [filter, setFilter] = useState<Filter>('All')
-  const [front, setFront] = useState(0) // the project in the middle of the ribbon
   const [openIndex, setOpenIndex] = useState<number | null>(null)
-  const [playing, setPlaying] = useState(true)
-  const [flat, setFlat] = useState(false) // no WebGL: show a plain scrolling row instead
+  const [flat, setFlat] = useState(false) // no WebGL2: just the grid
+  const [allowed, setAllowed] = useState(false) // see RIBBON_QUERY
+  const section = useRef<HTMLElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const list = useRef<HTMLUListElement>(null)
+  const line1 = useRef<HTMLSpanElement>(null)
+  const line2 = useRef<HTMLSpanElement>(null)
+  const pill = useRef<HTMLDivElement>(null)
   const ribbon = useRef<Ribbon | null>(null)
 
   const counts = useMemo(() => {
@@ -22,15 +33,42 @@ export function Work() {
     for (const cat of CATEGORIES) c[cat] = projects.filter(p => p.categories.includes(cat)).length
     return c
   }, [])
+  const matches = (p: Project) => filter === 'All' || p.categories.includes(filter)
 
   useEffect(() => {
-    if (flat || !canvas.current) return
-    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reducedMotion) setPlaying(false)
+    const query = matchMedia(RIBBON_QUERY)
+    const update = () => setAllowed(query.matches)
+    update()
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
+
+  useEffect(() => {
+    if (!allowed || flat || !section.current || !canvas.current || !list.current) return
+    if (getComputedStyle(canvas.current).display === 'none') return // an older browser that skips the media query
+    const stage = section.current
+    const buttons = Array.from(list.current.querySelectorAll<HTMLElement>('.slot'))
     ribbon.current = createRibbon(canvas.current, {
       images: IMAGES,
-      reducedMotion,
-      onFront: setFront,
+      track: stage,
+      slots: buttons.map(b => b.querySelector<HTMLElement>('.slot__thumb')!),
+      onProgress(p) {
+        // The two halves of the heading cross the screen in opposite directions.
+        const x = mix(-18, 100, span(p, 0, 0.6))
+        const y = 10 * (1 - easeOut(span(p, 0, 0.08)))
+        line1.current!.style.transform = `translate3d(${x}vw, ${y}vh, 0)`
+        line2.current!.style.transform = `translate3d(${-x}vw, ${y}vh, 0)`
+        stage.style.setProperty('--caption', String(1 - span(p, 0.03, 0.08)))
+        stage.toggleAttribute('data-landed', p >= LANDED - 0.02)
+      },
+      onLand: (i, landed) => buttons[i].toggleAttribute('data-landed', landed),
+      onHover(i, px, py) {
+        const el = pill.current!
+        el.toggleAttribute('data-shown', i !== null)
+        if (i === null) return
+        el.textContent = projects[i].name
+        el.style.transform = `translate(${Math.min(px + 14, stage.clientWidth - el.offsetWidth - 8)}px, ${py + 16}px)`
+      },
       onOpen: setOpenIndex,
       onLost: () => setFlat(true),
     })
@@ -39,134 +77,84 @@ export function Work() {
       ribbon.current?.destroy()
       ribbon.current = null
     }
-  }, [flat])
+  }, [flat, allowed])
 
   useEffect(() => {
-    ribbon.current?.setPlaying(playing && openIndex === null)
-  }, [playing, openIndex, flat])
+    ribbon.current?.setActive(projects.map(matches))
+  }, [filter, flat, allowed])
 
-  const matches = (p: Project, f: Filter = filter) => f === 'All' || p.categories.includes(f)
-
-  const goTo = (index: number) => {
-    setFront(index)
-    ribbon.current?.goTo(index)
+  /** Scrolls to where every project is in the grid. */
+  const showAll = (behavior: ScrollBehavior) => {
+    const el = section.current
+    if (!el || !ribbon.current) return
+    const stage = el.firstElementChild as HTMLElement
+    const top = el.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(stage).top)
+    scrollTo({ top: top + (el.offsetHeight - stage.offsetHeight) * clamp(LANDED + 0.03), behavior })
   }
-
-  /** Moves to the next project in the chosen category. */
-  const step = (direction: 1 | -1) => {
-    const n = projects.length
-    for (let i = 1; i <= n; i++) {
-      const index = (front + direction * i + n * n) % n
-      if (matches(projects[index])) return goTo(index)
-    }
-  }
-
-  const chooseFilter = (f: Filter) => {
-    setFilter(f)
-    ribbon.current?.setActive(projects.map(p => matches(p, f)))
-    if (f !== 'All') setPlaying(false) // or it would drift on to other categories
-    if (!matches(projects[front], f)) goTo(projects.findIndex(p => matches(p, f)))
-  }
-
-  const current = projects[front]
 
   return (
-    <section className="work-stage" id="work" aria-labelledby="work-title">
-      <div className="work-stage__top wrap">
-        <div>
-          <p className="eyebrow work-stage__eyebrow">(Portfolio · {pad(projects.length)} projects)</p>
-          <h2 id="work-title" className="work-stage__title">Work I’ve shipped</h2>
+    <section ref={section} className={`work-stage${flat ? ' is-flat' : ''}`} id="work" aria-labelledby="work-title">
+      <div className="work-stage__view">
+        <h2 id="work-title" className="work-stage__title">
+          <span ref={line1}>Work I’ve</span> <span ref={line2}>shipped</span>
+        </h2>
+        <p className="work-stage__caption" aria-hidden="true">
+          {projects.length} projects, from government platforms to consumer apps
+        </p>
+        <canvas ref={canvas} className="ribbon" aria-hidden="true" />
+
+        <div className="shelf">
+          <ul ref={list} className="shelf__grid">
+            {projects.map((p, i) => (
+              <li key={p.name}>
+                <button
+                  type="button"
+                  className={`slot${matches(p) ? '' : ' is-dimmed'}`}
+                  onClick={() => setOpenIndex(i)}
+                  onFocus={e => {
+                    // Reached with the keyboard before the cards have landed.
+                    if (!e.currentTarget.hasAttribute('data-landed')) showAll('instant')
+                  }}
+                >
+                  <span className="slot__thumb">
+                    <img src={p.image} alt="" loading="lazy" />
+                  </span>
+                  <span className="slot__name">{p.name}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="work-stage__bar">
           <p className="work-stage__about">
             Apps, websites and business software I’ve worked on, from national government platforms to consumer
             products used by 100K+ people.
           </p>
-        </div>
-        <ul className="work-index" aria-label="Filter projects">
-          {(['All', ...CATEGORIES] as Filter[]).map(f => (
-            <li key={f}>
-              <button
-                type="button"
-                className={`work-index__item${filter === f ? ' is-active' : ''}`}
-                aria-pressed={filter === f}
-                onClick={() => chooseFilter(f)}
-              >
-                {f}
-                <span className="work-index__count">{counts[f]}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {flat ? (
-        <ul className="ribbon-flat">
-          {projects.map((p, i) =>
-            matches(p) ? (
-              <li key={p.name}>
-                <button type="button" onClick={() => setOpenIndex(i)} aria-label={`${p.name}: open details`}>
-                  <img src={p.image} alt="" loading="lazy" />
-                  {p.name}
+          <ul className="work-index" aria-label="Filter projects">
+            {(['All', ...CATEGORIES] as Filter[]).map(f => (
+              <li key={f}>
+                <button
+                  type="button"
+                  className={`work-index__item${filter === f ? ' is-active' : ''}`}
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(f)}
+                >
+                  {f}
+                  <span className="work-index__count">{counts[f]}</span>
                 </button>
               </li>
-            ) : null,
-          )}
-        </ul>
-      ) : (
-        <canvas ref={canvas} className="ribbon" role="img" aria-label="Screens of the projects listed below" />
-      )}
-
-      <div className="work-stage__bottom wrap" hidden={flat}>
-        <div className="now">
-          <span className="now__mark" aria-hidden="true">
-            <ProjectMark key={current.name} mark={current.mark} />
-          </span>
-          <div className="now__text">
-            <p className="now__name">{current.name}</p>
-            <p className="now__meta">{current.client ?? current.tags.join(' · ')}</p>
-          </div>
-        </div>
-
-        <div className="scrub">
-          <input
-            type="range"
-            min={0}
-            max={projects.length - 1}
-            value={front}
-            onChange={e => goTo(Number(e.target.value))}
-            aria-label="Project"
-            aria-valuetext={`${front + 1} of ${projects.length}: ${current.name}`}
-          />
-          <span className="scrub__count" aria-hidden="true">
-            {pad(front + 1)} / {pad(projects.length)}
-          </span>
-        </div>
-
-        <div className="work-stage__buttons">
-          <button type="button" className="stage-btn" onClick={() => setPlaying(p => !p)} aria-label={playing ? 'Pause the ribbon' : 'Play the ribbon'}>
-            <Glyph d={playing ? 'M9 6v12M15 6v12' : 'M8.5 5.5v13l10-6.5z'} />
-          </button>
-          <button type="button" className="stage-btn" onClick={() => step(-1)} aria-label="Previous project">
-            <Glyph d="M14.5 6l-6 6 6 6" />
-          </button>
-          <button type="button" className="stage-btn" onClick={() => step(1)} aria-label="Next project">
-            <Glyph d="M9.5 6l6 6-6 6" />
-          </button>
-          <button type="button" className="stage-btn stage-btn--text" onClick={() => setOpenIndex(front)} aria-label={`View details: ${current.name}`}>
-            View details
+            ))}
+          </ul>
+          <button type="button" className="work-stage__skip" onClick={() => showAll('smooth')}>
+            See all projects <span aria-hidden="true">↓</span>
           </button>
         </div>
+        <div ref={pill} className="work-stage__pill" aria-hidden="true" />
       </div>
 
       <ProjectDialog index={openIndex} onClose={() => setOpenIndex(null)} />
     </section>
-  )
-}
-
-function Glyph({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   )
 }
 
@@ -177,7 +165,7 @@ const ICON_PATHS: Record<MarkIcon, string[]> = {
   cap: ['M2 9.5 12 5l10 4.5L12 14z', 'M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5', 'M22 9.5V15'],
 }
 
-/** The logo, wordmark or icon badge shown beside the project name. */
+/** The logo, wordmark or icon badge shown beside the project name in the dialog. */
 function ProjectMark({ mark }: { mark: Mark }) {
   if (mark.kind === 'logo') {
     return (
@@ -245,7 +233,12 @@ function ProjectDialog({ index, onClose }: { index: number | null; onClose: () =
               [{pad(i + 1)}] {project.tags.join(' · ')}
               {project.year ? ` · ${project.year}` : ''}
             </p>
-            <h3 id={`project-dialog-title-${i}`}>{project.name}</h3>
+            <div className="project-dialog__title">
+              <span className="project-dialog__mark" aria-hidden="true">
+                <ProjectMark mark={project.mark} />
+              </span>
+              <h3 id={`project-dialog-title-${i}`}>{project.name}</h3>
+            </div>
             {project.client && <p className="card__client">{project.client}</p>}
             <p className="muted">{project.summary}</p>
             {project.links && project.links.length > 0 && (

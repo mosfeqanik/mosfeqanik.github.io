@@ -24,7 +24,7 @@ One-page portfolio site for Mosfeq Anik at `mosfeqanik.github.io`: a Vite + Reac
 
 - Content: `src/data/projects.ts` (project cards) and `src/data/profile.ts` (bio, stats, services, jobs, education, socials). The hero headline is in `Hero.tsx`.
 - Components: `src/components/` (Nav, Hero, Work, About + services, Experience, Contact with Formspree form, Footer).
-- Hooks: `useTheme` (dark mode toggle), `useReveal` (fade-in on scroll), `useDissolveTitles` (pixel-dust cursor effect on every `h1`/`h2`: a per-heading low-res mask canvas applied as CSS `mask-image`, plus one fixed full-screen canvas for the particles; off on touch screens and with reduced motion).
+- Hooks: `useTheme` (dark mode toggle), `useReveal` (fade-in on scroll), `useDissolveTitles` (pixel-dust cursor effect on every `h1`/`h2` except the moving Selected work heading: a per-heading low-res mask canvas applied as CSS `mask-image`, plus one fixed full-screen canvas for the particles; off on touch screens and with reduced motion).
 - Styles: `src/styles/site.css` (colour tokens on `:root`, dark mode via `prefers-color-scheme` and `data-theme`) and `work-stage.css`.
 - Images: `public/images/`. Project screenshots in `project/` are 1600px-wide copies of the full-size originals (mostly 6400px) in `images/project/`, which the site itself doesn't use. Resize new ones the same way.
 - The site is built only from `index.html`, `src/`, `public/`, `scripts/` and the config files. `images/` and `design/` are source artwork and are not published.
@@ -38,12 +38,13 @@ One-page portfolio site for Mosfeq Anik at `mosfeqanik.github.io`: a Vite + Reac
 
 ### Selected work (`Work.tsx`, `src/ribbon.ts`, `work-stage.css`)
 
-- A curved, tilted 3D ribbon of project screens on a stage that stays dark in both themes. `ribbon.ts` draws it with plain WebGL2, no 3D library. It drifts, can be dragged, and a click on a screen opens that project's `<dialog>`.
-- The ribbon holds any number of projects: adding one to `projects.ts` is enough. Images load as they come round.
-- `Work.tsx` holds the state (project in front, category, playing) and the ordinary HTML controls below the canvas: slider, pause, previous/next and "View details". Keyboard and screen-reader users rely on those, so keep them in step with the ribbon.
-- Choosing a category (`CATEGORIES` and each project's `categories`) dims the other projects and stops the drift. Previous/next then skip the dimmed ones.
-- Without WebGL2, a plain scrolling row of screens replaces the ribbon. With reduced motion the ribbon starts paused and moves without easing.
-- Each project's `mark` is shown beside its name: a logo image (`images/logos/`, cropped from the mockup posters), a two-colour wordmark, or an icon badge (`ICON_PATHS` in `Work.tsx`).
+- A tall section (`height: 600vh`) with a sticky dark stage. Scrolling through it moves the two halves of the heading across the screen, sends the project cards along a 3D ribbon, and lands every card in a grid. `ribbon.ts` draws the cards with plain WebGL2, no 3D library.
+- The grid is ordinary HTML buttons. `ribbon.ts` measures each `.slot__thumb` and draws the landed card exactly there, so change the grid's layout in CSS only. It is 5×3, or 3×5 on tall screens: with more than 15 projects, change `--cols` and `--rows`.
+- The timing (`RIBBON_START`, `RIBBON_END`, `LANDING`) is in shares of the scroll distance, at the top of `ribbon.ts`.
+- "See all projects" and keyboard focus on a card both scroll to the finished grid. Keep that working: it is how people skip the animation.
+- Choosing a category (`CATEGORIES` and each project's `categories`) dims the other projects.
+- With reduced motion, without WebGL2 or JavaScript, or on screens under 480px high, the section is a normal-height grid of images. The media query is in both `Work.tsx` (`RIBBON_QUERY`) and `work-stage.css`.
+- Each project's `mark` is shown beside its name in the dialog: a logo image (`images/logos/`, cropped from the mockup posters), a two-colour wordmark, or an icon badge (`ICON_PATHS` in `Work.tsx`).
 - The dialog keeps every project's details in the page and hides all but the open one, so search engines can read them.
 
 ## Share card and SEO tags
