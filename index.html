@@ -93,10 +93,18 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
     <script>
       document.documentElement.classList.add('js')
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('is-loading')
       try { var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t) } catch (e) {}
     </script>
+    <style>.loader { display: none }</style>
   </head>
   <body>
+    <!-- Page-load intro: src/loader.ts -->
+    <div class="loader" id="loader" aria-hidden="true">
+      <div class="wrap"><p class="loader__name">Md Mosfeq Anik</p></div>
+      <p class="loader__count">0</p>
+      <div class="loader__bar"></div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
