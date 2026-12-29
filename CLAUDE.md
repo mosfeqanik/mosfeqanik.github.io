@@ -32,8 +32,8 @@ One-page portfolio site for Mosfeq Anik at `mosfeqanik.github.io`: a Vite + Reac
 
 ### Page-load intro (`src/loader.ts` + `loader.css`)
 
-- Each hero phone screen is dealt onto a pile in the middle of the page once it has really loaded, with a percentage below. Then the cover fades and the pile flies to the hero and opens into the fan. The markup is in `index.html`, outside React.
-- The pile is a copy of `.fan`, moved by CSS transforms, so changes to `FAN` carry over. The real fan is hidden until the copy arrives. Someone who arrives further down the page (`#work`) only sees a fade.
+- The logo (target, dart and A) in the middle of the page: its rings fill as the fonts and hero images really load, with the name and a percentage below. At 100% the dart hits the centre and the cover fades. The markup is in `index.html`, outside React.
+- The logo is an inline SVG redrawn from `public/images/favicon.png`. If the logo changes, change both.
 - It shows while `<html>` has `is-loading`. The script in the `<head>` sets that class, except for visitors who prefer reduced motion. If `loader.ts` never runs, a CSS animation removes the cover after 8 seconds.
 - Entrance animations should wait for the cover to clear: start them through `afterLoader()`, as `useReveal` does.
 

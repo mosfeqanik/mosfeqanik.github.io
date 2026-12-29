@@ -6,57 +6,38 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 32px;
-  overflow: hidden;
+  gap: 28px;
+  background: var(--bg);
   color: var(--text);
   /* Safety net: if the script never runs, clear the cover anyway. */
   animation: loader-timeout 0.3s 8s forwards;
 }
-.loader::before { content: ""; position: absolute; inset: 0; background: var(--bg); transition: opacity 0.5s ease-out; }
 
-/* An empty phone where the pile builds up. Same size as the front card, smaller on short screens. */
-.loader__phone {
-  position: relative;
-  height: min(386px, 56svh);
-  aspect-ratio: 360 / 780;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--surface);
+/* The logo. The A takes the text colour, so it also shows on the dark theme. */
+.loader__logo { width: clamp(148px, 24vmin, 208px); height: auto; overflow: visible; }
+.loader__ring { fill: none; stroke: var(--line); }
+.loader__ring--fill {
+  stroke: #ffc300;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--progress, 0));
 }
-.loader__info { position: relative; width: 240px; font-size: 15px; }
-.loader__row { display: flex; justify-content: space-between; }
+.loader__dart { fill: #ffc300; opacity: 0; transform: translate(420px, -420px); }
+.loader__info { display: flex; gap: 12px; font-size: 15px; }
 .loader__name { font-weight: 600; }
-.loader__count { color: var(--muted); font-variant-numeric: tabular-nums; }
-.loader__track { height: 2px; margin-top: 12px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.loader__bar { height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.loader__count { min-width: 4ch; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-/* The pile: a copy of the hero's fan, moved to the middle by loader.ts */
-.fan.loader__pile { position: absolute; max-width: none; margin: 0; }
-.loader__pile .fan__card {
-  opacity: 0;
-  transform: translate(-50%, -50%) translate(calc(var(--x) * 0.2), 90px) rotate(calc(var(--r) * -0.8)) scale(0.94);
-  transition: transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.2s ease-out;
-}
-.loader__pile .fan__card.is-dealt {
+/* 100%: the dart flies in and the target gives a little. */
+.is-full .loader__dart {
   opacity: 1;
-  transform: translate(-50%, -50%) translate(calc(var(--x) * 0.2), 0) rotate(calc(var(--r) * 0.7));
+  transform: none;
+  transition: transform 0.35s cubic-bezier(0.5, 0, 0.9, 0.6), opacity 0.12s;
 }
-.loader__pile :is(.fan__pill, .fan__label) { opacity: 0; transition: opacity 0.4s 0.45s; }
+.is-full .loader__target { transform-origin: 695px 736px; animation: loader-hit 0.32s 0.33s ease-out; }
 
-/* Leaving: the cover fades while the pile moves to the hero and opens. 0.95s = FLIGHT in loader.ts. */
-.is-loading .loader.is-leaving { pointer-events: none; animation: none; }
-.is-leaving::before { opacity: 0; }
-.loader :is(.loader__phone, .loader__info) { transition: opacity 0.2s ease-out; }
-.is-leaving :is(.loader__phone, .loader__info) { opacity: 0; }
-.is-leaving:not(.is-flying) .loader__pile { opacity: 0; transition: opacity 0.3s; }
-.is-flying .loader__pile { transition: transform 0.95s cubic-bezier(0.65, 0, 0.15, 1); }
-.is-flying .loader__pile .fan__card.is-dealt {
-  transform: translate(-50%, -50%) translate(calc(var(--x) * var(--fan-x, 1)), calc(var(--y) * var(--fan-y, 1))) rotate(var(--r));
-  transition: transform 0.95s cubic-bezier(0.65, 0, 0.15, 1);
-}
-.is-flying .loader__pile :is(.fan__pill, .fan__label) { opacity: 1; }
-/* The real fan takes over when the copy has arrived, and only then starts to float. */
-.is-loading .hero .fan { visibility: hidden; }
-.is-loading .fan__card { animation: none; }
+/* Leaving. 0.45s = FADE in loader.ts. */
+.is-loading .loader.is-leaving { opacity: 0; pointer-events: none; animation: none; transition: opacity 0.45s ease-out; }
+.loader__logo { transition: transform 0.45s ease-out; }
+.is-leaving .loader__logo { transform: scale(1.08); }
 
+@keyframes loader-hit { 35% { transform: scale(0.955); } }
 @keyframes loader-timeout { to { opacity: 0; visibility: hidden; } }
