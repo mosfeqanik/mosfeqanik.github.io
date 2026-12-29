@@ -1,41 +1,21 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CATEGORIES, projects, type Category, type Mark, type MarkIcon, type Project } from '../data/projects'
+import { createRibbon, type Ribbon } from '../ribbon'
 import '../styles/work-stage.css'
-import { CodzenIcon, CodzenLogo } from './CodzenLogo'
 
 type Filter = 'All' | Category
 
-/**
- * Bubble positions around the centre preview, as % of the square stage:
- * cx/cy = centre point, d = diameter. 14 slots evenly spaced on a ring, alternating
- * large/outer and small/inner, so no two circles overlap and none touch the centre circle (which is 40% wide at 50/50).
- */
-const SLOTS: { cx: number; cy: number; d: number }[] = [
-  { cx: 50, cy: 8.5, d: 17 },
-  { cx: 65.8, cy: 17.1, d: 15 },
-  { cx: 82.4, cy: 24.1, d: 17 },
-  { cx: 85.6, cy: 41.9, d: 15 },
-  { cx: 90.5, cy: 59.2, d: 17 },
-  { cx: 78.5, cy: 72.8, d: 15 },
-  { cx: 68, cy: 87.4, d: 17 },
-  { cx: 50, cy: 86.5, d: 15 },
-  { cx: 32, cy: 87.4, d: 17 },
-  { cx: 21.5, cy: 72.8, d: 15 },
-  { cx: 9.5, cy: 59.2, d: 17 },
-  { cx: 14.4, cy: 41.9, d: 15 },
-  { cx: 17.6, cy: 24.1, d: 17 },
-  { cx: 34.2, cy: 17.1, d: 15 },
-]
-
 const pad = (n: number) => String(n).padStart(2, '0')
+const IMAGES = projects.map(p => p.image)
 
 export function Work() {
   const [filter, setFilter] = useState<Filter>('All')
-  // null until the visitor hovers a project: the centre shows the Codzen mark first.
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [front, setFront] = useState(0) // the project in the middle of the ribbon
   const [openIndex, setOpenIndex] = useState<number | null>(null)
-
-  const matches = (p: Project) => filter === 'All' || p.categories.includes(filter)
+  const [playing, setPlaying] = useState(true)
+  const [flat, setFlat] = useState(false) // no WebGL: show a plain scrolling row instead
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const ribbon = useRef<Ribbon | null>(null)
 
   const counts = useMemo(() => {
     const c = { All: projects.length } as Record<Filter, number>
@@ -43,144 +23,150 @@ export function Work() {
     return c
   }, [])
 
-  const chooseFilter = (f: Filter) => {
-    setFilter(f)
-    // Keep the preview on a project that is still visible.
-    if (activeIndex === null) return
-    const current = projects[activeIndex]
-    if (f !== 'All' && !current.categories.includes(f)) {
-      const first = projects.findIndex(p => p.categories.includes(f))
-      if (first >= 0) setActiveIndex(first)
+  useEffect(() => {
+    if (flat || !canvas.current) return
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducedMotion) setPlaying(false)
+    ribbon.current = createRibbon(canvas.current, {
+      images: IMAGES,
+      reducedMotion,
+      onFront: setFront,
+      onOpen: setOpenIndex,
+      onLost: () => setFlat(true),
+    })
+    if (!ribbon.current) setFlat(true)
+    return () => {
+      ribbon.current?.destroy()
+      ribbon.current = null
+    }
+  }, [flat])
+
+  useEffect(() => {
+    ribbon.current?.setPlaying(playing && openIndex === null)
+  }, [playing, openIndex, flat])
+
+  const matches = (p: Project, f: Filter = filter) => f === 'All' || p.categories.includes(f)
+
+  const goTo = (index: number) => {
+    setFront(index)
+    ribbon.current?.goTo(index)
+  }
+
+  /** Moves to the next project in the chosen category. */
+  const step = (direction: 1 | -1) => {
+    const n = projects.length
+    for (let i = 1; i <= n; i++) {
+      const index = (front + direction * i + n * n) % n
+      if (matches(projects[index])) return goTo(index)
     }
   }
 
-  const active = activeIndex === null ? null : projects[activeIndex]
+  const chooseFilter = (f: Filter) => {
+    setFilter(f)
+    ribbon.current?.setActive(projects.map(p => matches(p, f)))
+    if (f !== 'All') setPlaying(false) // or it would drift on to other categories
+    if (!matches(projects[front], f)) goTo(projects.findIndex(p => matches(p, f)))
+  }
+
+  const current = projects[front]
 
   return (
     <section className="work-stage" id="work" aria-labelledby="work-title">
-      <div className="work-stage__inner wrap">
-        <div className="work-stage__side">
-          <div>
-            <p className="eyebrow work-stage__eyebrow">(Portfolio · {pad(projects.length)} projects)</p>
-            <h2 id="work-title" className="work-stage__title">Work I’ve shipped</h2>
-          </div>
-
-          <div>
-            <p className="work-stage__label"><span className="sq" aria-hidden="true" />Index</p>
-            <ul className="work-index" aria-label="Filter projects">
-              {(['All', ...CATEGORIES] as Filter[]).map(f => (
-                <li key={f}>
-                  <button
-                    type="button"
-                    className={`work-index__item${filter === f ? ' is-active' : ''}`}
-                    aria-pressed={filter === f}
-                    onClick={() => chooseFilter(f)}
-                  >
-                    <span className="sq" aria-hidden="true" />
-                    {f}
-                    <span className="work-index__count">[{pad(counts[f])}]</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-
+      <div className="work-stage__top wrap">
+        <div>
+          <p className="eyebrow work-stage__eyebrow">(Portfolio · {pad(projects.length)} projects)</p>
+          <h2 id="work-title" className="work-stage__title">Work I’ve shipped</h2>
           <p className="work-stage__about">
             Apps, websites and business software I’ve worked on, from national government platforms to consumer
             products used by 100K+ people.
           </p>
         </div>
-
-        <div className="work-stage__center">
-          <div className="cluster">
-            {active === null ? (
-              <div className="cluster__hub cluster__hub--brand" role="img" aria-label="Codzen">
-                <CodzenIcon className="codzen-icon" />
-              </div>
-            ) : (
+        <ul className="work-index" aria-label="Filter projects">
+          {(['All', ...CATEGORIES] as Filter[]).map(f => (
+            <li key={f}>
               <button
                 type="button"
-                className="cluster__hub"
-                onClick={() => setOpenIndex(activeIndex)}
-                aria-label={`Open ${active.name}`}
+                className={`work-index__item${filter === f ? ' is-active' : ''}`}
+                aria-pressed={filter === f}
+                onClick={() => chooseFilter(f)}
               >
-                {/* Keyed by project, so React swaps the element and the fade-in replays. */}
-                <img key={active.name} src={active.image} alt="" />
+                {f}
+                <span className="work-index__count">{counts[f]}</span>
               </button>
-            )}
+            </li>
+          ))}
+        </ul>
+      </div>
 
-            {/* The ring turns slowly; each bubble counter-rotates to stay upright. */}
-            <div className="cluster__orbit">
-            {projects.map((p, i) => {
-              const s = SLOTS[i % SLOTS.length]
-              const on = matches(p)
-              const style = {
-                left: `${s.cx - s.d / 2}%`,
-                top: `${s.cy - s.d / 2}%`,
-                width: `${s.d}%`,
-                '--float-delay': `${(i * 0.37) % 3}s`,
-              } as CSSProperties
-              return (
-                <button
-                  key={p.name}
-                  type="button"
-                  className={`bubble${i === activeIndex ? ' is-active' : ''}${on ? '' : ' is-dim'}`}
-                  style={style}
-                  tabIndex={on ? 0 : -1}
-                  aria-hidden={!on}
-                  aria-label={`${p.name}: open details`}
-                  onMouseEnter={() => on && setActiveIndex(i)}
-                  onFocus={() => on && setActiveIndex(i)}
-                  onClick={() => {
-                    if (!on) return
-                    setActiveIndex(i)
-                    setOpenIndex(i)
-                  }}
-                >
-                  <BubbleMark mark={p.mark} />
+      {flat ? (
+        <ul className="ribbon-flat">
+          {projects.map((p, i) =>
+            matches(p) ? (
+              <li key={p.name}>
+                <button type="button" onClick={() => setOpenIndex(i)} aria-label={`${p.name}: open details`}>
+                  <img src={p.image} alt="" loading="lazy" />
+                  {p.name}
                 </button>
-              )
-            })}
-            </div>
+              </li>
+            ) : null,
+          )}
+        </ul>
+      ) : (
+        <canvas ref={canvas} className="ribbon" role="img" aria-label="Screens of the projects listed below" />
+      )}
+
+      <div className="work-stage__bottom wrap" hidden={flat}>
+        <div className="now">
+          <span className="now__mark" aria-hidden="true">
+            <ProjectMark key={current.name} mark={current.mark} />
+          </span>
+          <div className="now__text">
+            <p className="now__name">{current.name}</p>
+            <p className="now__meta">{current.client ?? current.tags.join(' · ')}</p>
           </div>
-          <p className="work-stage__hint">
-            <span className="pointer">Hover to preview, click to open</span>
-            <span className="touch">Tap a project to open it</span>
-          </p>
         </div>
 
-        <div className="work-stage__now" aria-live="polite">
-          {active === null || activeIndex === null ? (
-            <>
-              <div className="now__thumb now__thumb--brand" aria-hidden="true">
-                <CodzenLogo className="codzen-logo" />
-              </div>
-              <div>
-                <p className="work-stage__label"><span className="sq" aria-hidden="true" />Currently at</p>
-                <p className="now__name">Codzen</p>
-                <p className="now__meta">Software Engineer III · hover a project to preview it</p>
-              </div>
-            </>
-          ) : (
-            <>
-              <img className="now__thumb" src={active.image} alt="" />
-              <div>
-                <p className="work-stage__label"><span className="sq" aria-hidden="true" />Now showing</p>
-                <p className="now__name">
-                  <span className="now__num">[{pad(activeIndex + 1)}]</span> {active.name}
-                </p>
-                <p className="now__meta">{active.client ?? active.tags.join(' · ')}</p>
-              </div>
-            </>
-          )}
+        <div className="scrub">
+          <input
+            type="range"
+            min={0}
+            max={projects.length - 1}
+            value={front}
+            onChange={e => goTo(Number(e.target.value))}
+            aria-label="Project"
+            aria-valuetext={`${front + 1} of ${projects.length}: ${current.name}`}
+          />
+          <span className="scrub__count" aria-hidden="true">
+            {pad(front + 1)} / {pad(projects.length)}
+          </span>
+        </div>
+
+        <div className="work-stage__buttons">
+          <button type="button" className="stage-btn" onClick={() => setPlaying(p => !p)} aria-label={playing ? 'Pause the ribbon' : 'Play the ribbon'}>
+            <Glyph d={playing ? 'M9 6v12M15 6v12' : 'M8.5 5.5v13l10-6.5z'} />
+          </button>
+          <button type="button" className="stage-btn" onClick={() => step(-1)} aria-label="Previous project">
+            <Glyph d="M14.5 6l-6 6 6 6" />
+          </button>
+          <button type="button" className="stage-btn" onClick={() => step(1)} aria-label="Next project">
+            <Glyph d="M9.5 6l6 6-6 6" />
+          </button>
+          <button type="button" className="stage-btn stage-btn--text" onClick={() => setOpenIndex(front)} aria-label={`View details: ${current.name}`}>
+            View details
+          </button>
         </div>
       </div>
 
-      <span className="corner corner--bl" aria-hidden="true" />
-      <span className="corner corner--br" aria-hidden="true" />
-
       <ProjectDialog index={openIndex} onClose={() => setOpenIndex(null)} />
     </section>
+  )
+}
+
+function Glyph({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   )
 }
 
@@ -191,8 +177,8 @@ const ICON_PATHS: Record<MarkIcon, string[]> = {
   cap: ['M2 9.5 12 5l10 4.5L12 14z', 'M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5', 'M22 9.5V15'],
 }
 
-/** The logo, wordmark or icon badge shown inside a bubble. */
-function BubbleMark({ mark }: { mark: Mark }) {
+/** The logo, wordmark or icon badge shown beside the project name. */
+function ProjectMark({ mark }: { mark: Mark }) {
   if (mark.kind === 'logo') {
     return (
       <span className={`mark mark--logo mark--${mark.fit}`} style={{ background: mark.bg }}>

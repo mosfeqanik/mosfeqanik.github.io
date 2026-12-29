@@ -8,7 +8,7 @@ export type Category = (typeof CATEGORIES)[number]
 
 export type MarkIcon = 'ticket' | 'bag' | 'dumbbell' | 'cap'
 
-/** What a bubble shows: the app logo, a two-colour wordmark, or an icon badge. */
+/** Shown beside the project name: the app logo, a two-colour wordmark, or an icon badge. */
 export type Mark =
   | { kind: 'logo'; src: string; fit: 'cover' | 'contain'; bg?: string }
   | { kind: 'wordmark'; parts: { text: string; color: string }[]; bg: string }

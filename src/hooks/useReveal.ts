@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
+import { afterLoader } from '../loader'
 
-/** Adds `is-visible` to every `.reveal` element as it scrolls into view. */
+/** Adds `is-visible` to every `.reveal` element as it scrolls into view, once the page-load intro clears. */
 export function useReveal() {
   useEffect(() => {
     document.documentElement.classList.add('js')
@@ -20,7 +21,10 @@ export function useReveal() {
       },
       { rootMargin: '0px 0px -8% 0px' },
     )
-    items.forEach(el => io.observe(el))
-    return () => io.disconnect()
+    const cancel = afterLoader(() => items.forEach(el => io.observe(el)))
+    return () => {
+      cancel()
+      io.disconnect()
+    }
   }, [])
 }
