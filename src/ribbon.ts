@@ -1,85 +1,152 @@
 /**
- * The curved 3D ribbon of project screens in "Selected work": a tilted cylinder drawn
- * with plain WebGL2. Only the half that faces the visitor is drawn, so the ring can hold
- * any number of projects: each one gets its image as it comes round from behind.
+ * The ribbon of project screens in "Selected work", drawn with plain WebGL2.
  *
- * Positions are in panels: `offset` is the panel in the middle (2 = the third project).
+ * Scrolling through the section moves the cards along a winding path: in from far away,
+ * once around close to the visitor, and off into the distance. As each card leaves the
+ * path it flies to its slot, an ordinary HTML button in the grid, and stays there.
+ *
+ * World units: the camera sits at 0,0,0 and looks along -z.
  */
 
-const STEP = Math.PI / 4 // angle one panel covers
-const GAP = 0.018 // gap between panels, as a share of STEP
-const ASPECT = 1.42 // panel width / height
-const TILT = (-7 * Math.PI) / 180
-const CAMERA = 2.7 // camera distance, in radii
-const EDGE = Math.acos(1 / (1 + CAMERA)) // angle where the ring turns out of sight
-const SEGMENTS = 40
-const DRIFT = 0.13 // panels per second
-const MAX_TEXTURE = 1280
+const CARD_W = 2.1
+const CARD_H = 1.32
+const STEP = CARD_W + 0.03 // distance between cards along the path
+const SEGMENTS = 28 // a card bends along the path in this many steps
+const GRID_Z = 8 // distance of the grid the cards land in
+const SAMPLES = 1200
+
+// Shares of the section's scroll distance (0..1)
+const RIBBON_START = 0.03
+const RIBBON_END = 0.78
+const LANDING = 0.11 // how long one card takes from the path to its slot
+/** From here on every card is in its slot. */
+export const LANDED = RIBBON_END + LANDING
 
 const VERTEX = `#version 300 es
-in vec2 a;                       // x: 0..1 along the panel, y: -1..1
-uniform float start, arc, radius, halfHeight, tilt;
-uniform vec2 view;
-out vec2 uv; out float facing;
+in vec3 position; in vec2 corner;
+uniform vec2 lens;               // tan of half the view angle, across and up
+out vec2 uv;
 void main() {
-  float t = start + a.x * arc;
-  vec2 p = vec2(radius * sin(t), a.y * halfHeight);
-  float depth = radius * (1.0 - cos(t));
-  float w = 1.0 + depth / (radius * ${CAMERA.toFixed(2)});
-  p = mat2(cos(tilt), sin(tilt), -sin(tilt), cos(tilt)) * p;
-  gl_Position = vec4(p * 2.0 / view, 0.0, w);
-  uv = vec2(a.x, 0.5 - a.y * 0.5);
-  facing = cos(t);
+  uv = corner;
+  gl_Position = vec4(position.xy / lens, (-position.z - 0.2) * 1.002, -position.z);
 }`
 
 const FRAGMENT = `#version 300 es
 precision highp float;
-in vec2 uv; in float facing;
+in vec2 uv;
 uniform sampler2D image;
-uniform vec2 crop, size;         // crop: visible share of the image, size: panel in px
+uniform vec2 crop;               // visible share of the image
 uniform float loaded, light;
 out vec4 color;
+const float ASPECT = ${(CARD_W / CARD_H).toFixed(4)}, RADIUS = 0.03;
 void main() {
-  vec2 q = abs(uv - 0.5) * size - size * 0.5 + 6.0;
-  float d = length(max(q, 0.0)) - 6.0;
-  float alpha = 1.0 - smoothstep(-0.7, 0.7, d / max(fwidth(d), 0.001));
-  vec3 c = mix(vec3(0.09, 0.09, 0.11), texture(image, (uv - 0.5) * crop + 0.5).rgb, loaded);
-  c *= light * mix(0.22, 1.0, smoothstep(0.1, 0.85, facing));
-  color = vec4(c, 1.0) * alpha;
+  vec2 q = (abs(uv - 0.5) - 0.5) * vec2(ASPECT, 1.0) + RADIUS;
+  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - RADIUS;
+  float alpha = 1.0 - smoothstep(-fwidth(d), 0.0, d);
+  if (alpha < 0.01) discard;
+  vec2 p = uv;
+  if (!gl_FrontFacing) p.x = 1.0 - p.x; // seen from behind, still the right way round
+  vec3 c = mix(vec3(0.09, 0.09, 0.11), texture(image, (p - 0.5) * crop + 0.5).rgb, loaded);
+  color = vec4(c * light, 1.0) * alpha;
 }`
 
-interface Panel {
+type Vec3 = [number, number, number]
+
+interface Card {
+  buffer: WebGLBuffer
+  vao: WebGLVertexArrayObject
+  points: Float32Array // x, y, z of the top and bottom edge at every segment
   texture: WebGLTexture | null
   aspect: number
   loaded: number // 0..1, fades in
   light: number // current brightness
   on: boolean // matches the filter
+  place: 'hidden' | 'ribbon' | 'slot'
+  depth: number
+}
+
+interface Slot {
+  x: number
+  y: number
+  w: number
+  h: number
 }
 
 export interface RibbonOptions {
   images: string[]
-  reducedMotion: boolean
-  onFront: (index: number) => void
+  /** The tall element whose scrolling drives the ribbon. The canvas is in its sticky child. */
+  track: HTMLElement
+  /** The elements the cards land on, one per image. */
+  slots: HTMLElement[]
+  /** Runs on every drawn frame with the smoothed progress through the section, 0..1. */
+  onProgress: (progress: number) => void
+  onLand: (index: number, landed: boolean) => void
+  /** The moving card under the mouse, with the mouse position inside the canvas. */
+  onHover: (index: number | null, x: number, y: number) => void
   onOpen: (index: number) => void
   onLost: () => void
 }
 
 export interface Ribbon {
-  goTo: (index: number) => void
   setActive: (active: boolean[]) => void
-  setPlaying: (playing: boolean) => void
   destroy: () => void
 }
 
-const wrap = (n: number, size: number) => ((n % size) + size) % size
+export const clamp = (x: number) => Math.min(1, Math.max(0, x))
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t
+/** How far `x` is on its way from `a` to `b`, 0..1. */
+export const span = (x: number, a: number, b: number) => clamp((x - a) / (b - a))
+export const easeOut = (t: number) => 1 - (1 - t) ** 3
+
+/** The path, as points and directions at equal distances. `rise` stretches it upwards. */
+function buildPath(rise: number) {
+  const raw: Vec3[] = []
+  const N = 3000
+  for (let i = 0; i <= N; i++) {
+    const t = i / N
+    const angle = mix(-1.5, Math.PI * 2 + 1.35, t)
+    const cos = Math.cos(angle)
+    const u = 2 * t - 1
+    // A shallow arc close to the camera, then long runs far behind it.
+    const depth = cos > 0 ? 7.6 + 16.4 * cos ** 0.9 : 7.6 + 2.2 * cos
+    // Both ends run out past the sides of the screen.
+    const edge = 0.84 + 0.5 * span(0.14 - t, 0, 0.14) + 0.8 * span(t, 0.84, 1)
+    raw.push([
+      edge * Math.sin(angle) * depth * 0.561,
+      Math.sign(u) * Math.abs(u) ** 1.4 * depth * 0.315 * rise,
+      -depth,
+    ])
+  }
+  const lengths = [0]
+  for (let i = 1; i <= N; i++) {
+    const [a, b] = [raw[i - 1], raw[i]]
+    lengths.push(lengths[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]))
+  }
+  const length = lengths[N]
+  const points: Vec3[] = []
+  for (let i = 0, k = 1; i <= SAMPLES; i++) {
+    const s = (i / SAMPLES) * length
+    while (k < N && lengths[k] < s) k++
+    const f = clamp((s - lengths[k - 1]) / (lengths[k] - lengths[k - 1]))
+    points.push(raw[k].map((v, axis) => mix(raw[k - 1][axis], v, f)) as Vec3)
+  }
+  // Measured over a few samples, so that small kinks in the path don't twist the cards.
+  const directions = points.map((_, i) => {
+    const a = points[Math.max(0, i - 6)]
+    const b = points[Math.min(SAMPLES, i + 6)]
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]
+    const size = Math.hypot(...d)
+    return d.map(v => v / size) as Vec3
+  })
+  return { points, directions, length }
+}
 
 /** Returns null when WebGL2 is not available. */
 export function createRibbon(canvas: HTMLCanvasElement, options: RibbonOptions): Ribbon | null {
   const context = canvas.getContext('webgl2', { alpha: true, antialias: true })
   if (!context || context.isContextLost()) return null
   const gl = context
-
-  const { images, reducedMotion, onFront, onOpen, onLost } = options
+  const { images, track, slots: slotElements, onProgress, onLand, onHover, onOpen, onLost } = options
   const count = images.length
 
   // ---------- Program and geometry ----------
@@ -101,57 +168,87 @@ export function createRibbon(canvas: HTMLCanvasElement, options: RibbonOptions):
   }
   gl.useProgram(program)
   const u = Object.fromEntries(
-    ['start', 'arc', 'radius', 'halfHeight', 'tilt', 'view', 'crop', 'size', 'loaded', 'light'].map(name => [
-      name,
-      gl.getUniformLocation(program, name),
-    ]),
+    ['lens', 'crop', 'loaded', 'light'].map(name => [name, gl.getUniformLocation(program, name)]),
   )
-  const strip = new Float32Array((SEGMENTS + 1) * 4)
-  for (let i = 0; i <= SEGMENTS; i++) strip.set([i / SEGMENTS, -1, i / SEGMENTS, 1], i * 4)
-  const buffer = gl.createBuffer()
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-  gl.bufferData(gl.ARRAY_BUFFER, strip, gl.STATIC_DRAW)
-  const a = gl.getAttribLocation(program, 'a')
-  gl.enableVertexAttribArray(a)
-  gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0)
+  const positionAttribute = gl.getAttribLocation(program, 'position')
+  const cornerAttribute = gl.getAttribLocation(program, 'corner')
+
+  const corners = new Float32Array((SEGMENTS + 1) * 4)
+  for (let i = 0; i <= SEGMENTS; i++) corners.set([i / SEGMENTS, 0, i / SEGMENTS, 1], i * 4)
+  const cornerBuffer = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer)
+  gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW)
+
+  const cards = images.map<Card>(() => {
+    const vao = gl.createVertexArray()
+    const buffer = gl.createBuffer()
+    const points = new Float32Array((SEGMENTS + 1) * 6)
+    gl.bindVertexArray(vao)
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+    gl.bufferData(gl.ARRAY_BUFFER, points.byteLength, gl.DYNAMIC_DRAW)
+    gl.enableVertexAttribArray(positionAttribute)
+    gl.vertexAttribPointer(positionAttribute, 3, gl.FLOAT, false, 0, 0)
+    gl.bindBuffer(gl.ARRAY_BUFFER, cornerBuffer)
+    gl.enableVertexAttribArray(cornerAttribute)
+    gl.vertexAttribPointer(cornerAttribute, 2, gl.FLOAT, false, 0, 0)
+    return { buffer, vao, points, texture: null, aspect: 4 / 3, loaded: 0, light: 1, on: true, place: 'hidden', depth: 0 }
+  })
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+  gl.enable(gl.DEPTH_TEST)
+  gl.depthFunc(gl.LEQUAL)
   const anisotropy = gl.getExtension('EXT_texture_filter_anisotropic')
 
   // ---------- State ----------
-  const panels = images.map<Panel>(() => ({ texture: null, aspect: ASPECT, loaded: 0, light: 1, on: true }))
-  const requested = new Set<number>()
+  let path = buildPath(1)
+  let rise = 1
+  let enter = 0 // where on the path a card comes onto the screen, and where it has left it
+  let leave = 1
   let width = 1
   let height = 1
-  let radius = 1
-  let halfHeight = 1
-  let offset = reducedMotion ? 0 : -1.6 // slides in from the side the first time it is seen
-  let velocity = 0
-  let target: number | null = 0
-  let front = 0
-  let playing = false
+  let lensX = 1
+  let lensY = 1
+  let slots: Slot[] = []
+  let progress = -1 // -1: not placed yet, so the first frame starts where the page is
   let hovered: number | null = null
-  let drag: { x: number; startX: number; time: number; moved: boolean } | null = null
   let visible = false
   let frame = 0
   let last = 0
   let destroyed = false
+  const requested = new Set<number>()
 
   const resize = () => {
-    width = canvas.clientWidth || 1
-    height = canvas.clientHeight || 1
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    if (!width || !height) return
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     canvas.width = Math.round(width * dpr)
     canvas.height = Math.round(height * dpr)
     gl.viewport(0, 0, canvas.width, canvas.height)
-    // As large as fits: at radius 1, find how far the tilted ribbon reaches above its centre.
-    let reach = 0
-    for (let t = 0; t <= EDGE; t += 0.05) {
-      const scale = 1 / (1 + (1 - Math.cos(t)) / CAMERA)
-      reach = Math.max(reach, scale * (STEP / ASPECT / 2 + Math.sin(t) * Math.sin(-TILT)))
-    }
-    radius = Math.min(Math.max(width * 0.55, 430), 900, (height / 2 - 6) / reach)
-    halfHeight = (radius * STEP * (1 - GAP)) / ASPECT / 2
+    // The path fits the width of a wide screen. A tall one gets a closer, steeper view.
+    const aspect = width / height
+    const tall = 1 - span(aspect, 0.6, 1.3)
+    lensX = aspect > 16 / 9 ? 0.3153 * aspect : mix(0.561, 0.36, tall)
+    lensY = lensX / aspect
+    const nextRise = mix(1, 1.45, tall)
+    if (nextRise !== rise) path = buildPath((rise = nextRise))
+
+    const onScreen = path.points.map(([x, y, z]) => Math.abs(x / z) < lensX && Math.abs(y / z) < lensY)
+    const spacing = path.length / SAMPLES
+    enter = Math.max(CARD_W / 2, onScreen.indexOf(true) * spacing - CARD_W / 2)
+    leave = Math.min(path.length - CARD_W / 2, onScreen.lastIndexOf(true) * spacing + CARD_W / 2)
+
+    const box = canvas.getBoundingClientRect()
+    const unit = (2 * GRID_Z * lensX) / width // world units per CSS pixel on the grid
+    slots = slotElements.map(el => {
+      const r = el.getBoundingClientRect()
+      return {
+        x: (r.left - box.left + r.width / 2 - width / 2) * unit,
+        y: (height / 2 - (r.top - box.top + r.height / 2)) * unit,
+        w: r.width * unit,
+        h: r.height * unit,
+      }
+    })
     wake()
   }
 
@@ -162,7 +259,7 @@ export function createRibbon(canvas: HTMLCanvasElement, options: RibbonOptions):
       const img = new Image()
       img.src = images[index]
       await img.decode()
-      const scale = Math.min(1, MAX_TEXTURE / img.naturalWidth)
+      const scale = Math.min(1, (width < 700 ? 640 : 1200) / img.naturalWidth)
       const bitmap = await createImageBitmap(img, {
         resizeWidth: Math.round(img.naturalWidth * scale),
         resizeHeight: Math.round(img.naturalHeight * scale),
@@ -177,46 +274,109 @@ export function createRibbon(canvas: HTMLCanvasElement, options: RibbonOptions):
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
       if (anisotropy) gl.texParameterf(gl.TEXTURE_2D, anisotropy.TEXTURE_MAX_ANISOTROPY_EXT, 4)
-      panels[index].aspect = bitmap.width / bitmap.height
-      panels[index].texture = texture
+      cards[index].aspect = bitmap.width / bitmap.height
+      cards[index].texture = texture
       bitmap.close()
       wake()
     } catch {
-      setTimeout(() => requested.delete(index), 5000) // then it can be tried again
+      setTimeout(() => {
+        requested.delete(index) // then it can be tried again
+        wake()
+      }, 5000)
     }
+  }
+
+  // ---------- Placing the cards ----------
+  /** Bends a card along the path, with its middle at distance `s`. */
+  const placeOnPath = (card: Card, s: number) => {
+    for (let i = 0; i <= SEGMENTS; i++) {
+      const f = clamp((s + (i / SEGMENTS - 0.5) * CARD_W) / path.length) * SAMPLES
+      const k = Math.min(SAMPLES - 1, Math.floor(f))
+      const at = (list: Vec3[], axis: number) => mix(list[k][axis], list[k + 1][axis], f - k)
+      const [dx, dy, dz] = [0, 1, 2].map(axis => at(path.directions, axis))
+      // Upright, leaning a little into the turn: "up" at a right angle to the path.
+      const up = [-dy * dx, 1 - dy * dy, -dy * dz]
+      const half = CARD_H / 2 / Math.hypot(...up)
+      for (let axis = 0; axis < 3; axis++) {
+        const p = at(path.points, axis)
+        card.points[i * 6 + axis] = p + up[axis] * half
+        card.points[i * 6 + 3 + axis] = p - up[axis] * half
+      }
+    }
+    card.depth = -card.points[(SEGMENTS / 2) * 6 + 2]
+  }
+
+  /** Flies a card in from outside the screen (t = 0) to its slot (t = 1). */
+  const placeInSlot = (card: Card, slot: Slot, t: number) => {
+    const away = 1 - t
+    const viewW = 2 * GRID_Z * lensX
+    const viewH = 2 * GRID_Z * lensY
+    const side = slot.x / (viewW / 2) // -1..1 across the screen
+    const vertical = slot.y >= -0.001 ? 1 : -1
+    const middle = Math.abs(side) < 0.2 // these come straight from above or below
+    const x = slot.x + (middle ? 0 : Math.sign(side) * viewW * 0.8 * away)
+    const y = slot.y + vertical * viewH * (middle ? 1.1 : 0.34) * away
+    const tilt = away * 0.3 * vertical * (side || 0.3)
+    const cos = Math.cos(tilt)
+    const sin = Math.sin(tilt)
+    for (let i = 0; i <= SEGMENTS; i++) {
+      const px = (i / SEGMENTS - 0.5) * slot.w
+      const z = -GRID_Z - away * 0.6 * Math.sin((i / SEGMENTS) * Math.PI)
+      for (const [offset, py] of [
+        [0, slot.h / 2],
+        [3, -slot.h / 2],
+      ]) {
+        card.points.set([x + px * cos - py * sin, y + px * sin + py * cos, z], i * 6 + offset)
+      }
+    }
+    card.depth = GRID_Z
+  }
+
+  const place = () => {
+    const total = leave - enter + count * STEP
+    const head = enter + total * span(progress, RIBBON_START, RIBBON_END)
+    cards.forEach((card, i) => {
+      const s = head - i * STEP
+      let landed = false
+      if (s < leave) {
+        card.place = s > enter ? 'ribbon' : 'hidden'
+        if (card.place === 'ribbon') placeOnPath(card, s)
+      } else {
+        const start = mix(RIBBON_START, RIBBON_END, (leave - enter + i * STEP) / total)
+        const t = easeOut(span(progress, start, start + LANDING))
+        card.place = t > 0.001 && slots[i] ? 'slot' : 'hidden'
+        if (card.place === 'slot') placeInSlot(card, slots[i], t)
+        landed = t > 0.97
+      }
+      onLand(i, landed)
+      if (s > enter - 4 * STEP) load(i) // a little before it comes into view
+    })
   }
 
   // ---------- Drawing ----------
   const draw = () => {
     gl.clearColor(0, 0, 0, 0)
-    gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.uniform1f(u.radius, radius)
-    gl.uniform1f(u.halfHeight, halfHeight)
-    gl.uniform1f(u.tilt, TILT)
-    gl.uniform2f(u.view, width, height)
-    const reach = Math.ceil(EDGE / STEP + 0.5)
-    const middle = Math.round(offset)
-    // Outermost first, so nearer panels cover the ones turning away.
-    const order = Array.from({ length: reach * 2 + 1 }, (_, i) => middle - reach + i).sort(
-      (p, q) => Math.abs(q - offset) - Math.abs(p - offset),
-    )
-    for (const position of order) {
-      const index = wrap(position, count)
-      load(index)
-      const from = (position - offset - 0.5 + GAP / 2) * STEP
-      const start = Math.max(from, -EDGE)
-      const end = Math.min(from + STEP * (1 - GAP), EDGE)
-      if (end <= start) continue
-      const panel = panels[index]
-      gl.bindTexture(gl.TEXTURE_2D, panel.texture)
-      gl.uniform1f(u.start, from)
-      gl.uniform1f(u.arc, STEP * (1 - GAP))
-      gl.uniform2f(u.crop, Math.min(1, ASPECT / panel.aspect), Math.min(1, panel.aspect / ASPECT))
-      gl.uniform2f(u.size, halfHeight * 2 * ASPECT, halfHeight * 2)
-      gl.uniform1f(u.loaded, panel.loaded)
-      gl.uniform1f(u.light, panel.light)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    gl.uniform2f(u.lens, lensX, lensY)
+    // Furthest first, so that the soft edges blend with what is behind them.
+    const order = cards.filter(c => c.place !== 'hidden').sort((a, b) => b.depth - a.depth)
+    for (const card of order) {
+      gl.bindVertexArray(card.vao)
+      gl.bindBuffer(gl.ARRAY_BUFFER, card.buffer)
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, card.points)
+      gl.bindTexture(gl.TEXTURE_2D, card.texture)
+      const aspect = CARD_W / CARD_H
+      gl.uniform2f(u.crop, Math.min(1, aspect / card.aspect), Math.min(1, card.aspect / aspect))
+      gl.uniform1f(u.loaded, card.loaded)
+      gl.uniform1f(u.light, card.light)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, (SEGMENTS + 1) * 2)
     }
+  }
+
+  const readScroll = () => {
+    const distance = track.offsetHeight - canvas.parentElement!.offsetHeight
+    const top = canvas.getBoundingClientRect().top - track.getBoundingClientRect().top
+    return distance > 0 ? clamp(top / distance) : 0
   }
 
   const tick = (now: number) => {
@@ -225,39 +385,26 @@ export function createRibbon(canvas: HTMLCanvasElement, options: RibbonOptions):
     last = now
     let busy = false
 
-    if (!drag) {
-      if (target !== null) {
-        offset = reducedMotion ? target : offset + (target - offset) * (1 - Math.exp(-dt * 4.5))
-        velocity = 0
-        if (Math.abs(target - offset) < 0.002) {
-          offset = target
-          target = null
-        }
+    const target = readScroll()
+    if (progress < 0) progress = target
+    progress += (target - progress) * (1 - Math.exp(-dt * 6))
+    if (Math.abs(target - progress) < 0.00005) progress = target
+    else busy = true
+
+    for (const card of cards) {
+      const light = card.on ? 1 : 0.16
+      const loaded = card.texture ? 1 : 0
+      if (Math.abs(light - card.light) > 0.004 || Math.abs(loaded - card.loaded) > 0.004) {
+        const ease = 1 - Math.exp(-dt * 9)
+        card.light += (light - card.light) * ease
+        card.loaded += (loaded - card.loaded) * ease
         busy = true
-      } else {
-        const goal = playing && hovered === null ? DRIFT : 0
-        velocity += (goal - velocity) * (1 - Math.exp(-dt * 2.6))
-        if (goal === 0 && Math.abs(velocity) < 0.002) velocity = 0
-        offset += velocity * dt
-        busy = goal !== 0 || velocity !== 0
       }
     }
 
-    panels.forEach((panel, i) => {
-      const light = panel.on ? (hovered === null || hovered === i ? 1 : 0.5) : 0.1
-      const loaded = panel.texture ? 1 : 0
-      const ease = reducedMotion ? 1 : 1 - Math.exp(-dt * 9)
-      if (Math.abs(light - panel.light) > 0.004 || Math.abs(loaded - panel.loaded) > 0.004) {
-        panel.light += (light - panel.light) * ease
-        panel.loaded += (loaded - panel.loaded) * ease
-        busy = true
-      }
-    })
-
+    place()
     draw()
-    // On the way to a chosen project, report that one and not those passing by.
-    const nearest = wrap(target ?? Math.round(offset), count)
-    if (nearest !== front) onFront((front = nearest))
+    onProgress(progress)
     if (busy) wake()
   }
   const wake = () => {
@@ -267,117 +414,84 @@ export function createRibbon(canvas: HTMLCanvasElement, options: RibbonOptions):
   }
 
   // ---------- Pointer ----------
-  /** The ribbon position (in panels) under a pointer, or null when it is off the ribbon. */
-  const positionAt = (e: PointerEvent) => {
-    const rect = canvas.getBoundingClientRect()
-    const px = e.clientX - rect.left - width / 2
-    const py = height / 2 - (e.clientY - rect.top)
-    const x = px * Math.cos(TILT) + py * Math.sin(TILT)
-    const y = -px * Math.sin(TILT) + py * Math.cos(TILT)
-    const scale = (t: number) => 1 / (1 + (1 - Math.cos(t)) / CAMERA)
-    let lo = -EDGE
-    let hi = EDGE
-    if (Math.abs(x) > radius * Math.sin(EDGE) * scale(EDGE)) return null
-    for (let i = 0; i < 24; i++) {
-      const mid = (lo + hi) / 2
-      if (radius * Math.sin(mid) * scale(mid) < x) lo = mid
-      else hi = mid
-    }
-    return Math.abs(y) > halfHeight * scale(lo) ? null : Math.round(offset + lo / STEP)
+  /** The nearest card still on the ribbon at a point in the canvas. */
+  const cardAt = (px: number, py: number) => {
+    let found: number | null = null
+    let nearest = Infinity
+    cards.forEach((card, index) => {
+      if (card.place !== 'ribbon' || !card.on) return
+      const screen = (k: number) => {
+        const [x, y, z] = card.points.subarray(k * 3, k * 3 + 3)
+        return [(x / -z / lensX + 1) * (width / 2), (1 - y / -z / lensY) * (height / 2)]
+      }
+      for (let i = 0; i < SEGMENTS; i++) {
+        const quad = [screen(i * 2), screen(i * 2 + 2), screen(i * 2 + 3), screen(i * 2 + 1)]
+        const sides = quad.map(([ax, ay], k) => {
+          const [bx, by] = quad[(k + 1) % 4]
+          return (bx - ax) * (py - ay) - (by - ay) * (px - ax)
+        })
+        const depth = -card.points[i * 6 + 2]
+        if (depth < nearest && (sides.every(v => v >= 0) || sides.every(v => v <= 0))) {
+          nearest = depth
+          found = index
+        }
+      }
+    })
+    return found
   }
-
-  const setHover = (position: number | null) => {
-    const index = position === null ? null : wrap(position, count)
-    const next = index !== null && panels[index].on ? index : null
-    canvas.style.cursor = drag?.moved ? 'grabbing' : next === null ? 'grab' : 'pointer'
-    if (next !== hovered) {
-      hovered = next
-      wake()
-    }
-  }
-  const onDown = (e: PointerEvent) => {
-    if (e.button !== 0) return
-    drag = { x: e.clientX, startX: e.clientX, time: e.timeStamp, moved: false }
-    target = null
-    velocity = 0
-    canvas.setPointerCapture(e.pointerId)
+  const locate = (e: MouseEvent) => {
+    const box = canvas.getBoundingClientRect()
+    const x = e.clientX - box.left
+    const y = e.clientY - box.top
+    return { x, y, index: cardAt(x, y) }
   }
   const onMove = (e: PointerEvent) => {
-    if (drag) {
-      if (Math.abs(e.clientX - drag.startX) > 6) drag.moved = true
-      if (drag.moved) {
-        const delta = -(e.clientX - drag.x) / (radius * STEP)
-        const seconds = Math.max((e.timeStamp - drag.time) / 1000, 0.001)
-        offset += delta
-        velocity = velocity * 0.6 + Math.max(-6, Math.min(6, delta / seconds)) * 0.4
-      }
-      drag.x = e.clientX
-      drag.time = e.timeStamp
-      canvas.style.cursor = 'grabbing'
-      wake()
-    } else if (e.pointerType !== 'touch') {
-      setHover(positionAt(e))
-    }
+    if (e.pointerType === 'touch') return
+    const { x, y, index } = locate(e)
+    hovered = index
+    canvas.style.cursor = index === null ? '' : 'pointer'
+    onHover(index, x, y)
   }
-  const onUp = (e: PointerEvent) => {
-    if (!drag) return
-    const { moved, time } = drag
-    drag = null
-    if (moved) {
-      if (reducedMotion || e.timeStamp - time > 80) velocity = 0 // held still before letting go
-    } else {
-      const position = positionAt(e)
-      if (position !== null) {
-        target = position
-        const index = wrap(position, count)
-        if (panels[index].on) onOpen(index)
-      }
-    }
-    if (e.pointerType !== 'touch') setHover(positionAt(e))
+  const clearHover = () => {
+    if (hovered === null) return
+    hovered = null
+    canvas.style.cursor = ''
+    onHover(null, 0, 0)
+  }
+  const onClick = (e: MouseEvent) => {
+    const { index } = locate(e)
+    if (index !== null) onOpen(index)
+  }
+  const onScroll = () => {
+    clearHover() // the card has moved on from under the mouse
     wake()
   }
-  const onCancel = () => {
-    drag = null
-    wake()
-  }
-  const onLeave = () => setHover(null)
   const onContextLost = (e: Event) => {
     e.preventDefault()
-    onLost()
+    if (!destroyed) onLost()
   }
 
-  canvas.addEventListener('pointerdown', onDown)
   canvas.addEventListener('pointermove', onMove)
-  canvas.addEventListener('pointerup', onUp)
-  canvas.addEventListener('pointercancel', onCancel)
-  canvas.addEventListener('pointerleave', onLeave)
+  canvas.addEventListener('pointerleave', clearHover)
+  canvas.addEventListener('click', onClick)
   canvas.addEventListener('webglcontextlost', onContextLost)
+  window.addEventListener('scroll', onScroll, { passive: true })
   const resizer = new ResizeObserver(resize)
   resizer.observe(canvas)
-  // Nothing is drawn or downloaded until the ribbon is close to the screen.
+  slotElements.forEach(el => resizer.observe(el))
+  // Nothing is drawn or downloaded until the section is close to the screen.
   const observer = new IntersectionObserver(
     ([entry]) => {
       visible = entry.isIntersecting
       wake()
     },
-    { rootMargin: '200px 0px' },
+    { rootMargin: '300px 0px' },
   )
-  observer.observe(canvas)
+  observer.observe(track)
 
   return {
-    goTo(index) {
-      const base = Math.round(target ?? offset)
-      let delta = wrap(index - base, count)
-      if (delta > count / 2) delta -= count
-      target = base + delta
-      wake()
-    },
     setActive(active) {
-      active.forEach((on, i) => (panels[i].on = on))
-      wake()
-    },
-    setPlaying(next) {
-      playing = next
+      active.forEach((on, i) => (cards[i].on = on))
       wake()
     },
     destroy() {
@@ -385,14 +499,17 @@ export function createRibbon(canvas: HTMLCanvasElement, options: RibbonOptions):
       cancelAnimationFrame(frame)
       resizer.disconnect()
       observer.disconnect()
-      canvas.removeEventListener('pointerdown', onDown)
+      window.removeEventListener('scroll', onScroll)
       canvas.removeEventListener('pointermove', onMove)
-      canvas.removeEventListener('pointerup', onUp)
-      canvas.removeEventListener('pointercancel', onCancel)
-      canvas.removeEventListener('pointerleave', onLeave)
+      canvas.removeEventListener('pointerleave', clearHover)
+      canvas.removeEventListener('click', onClick)
       canvas.removeEventListener('webglcontextlost', onContextLost)
-      panels.forEach(p => gl.deleteTexture(p.texture))
-      gl.deleteBuffer(buffer)
+      for (const card of cards) {
+        gl.deleteTexture(card.texture)
+        gl.deleteBuffer(card.buffer)
+        gl.deleteVertexArray(card.vao)
+      }
+      gl.deleteBuffer(cornerBuffer)
       gl.deleteProgram(program)
     },
   }
