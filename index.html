@@ -101,9 +101,30 @@
   <body>
     <!-- Page-load intro: src/loader.ts -->
     <div class="loader" id="loader" aria-hidden="true">
-      <div class="wrap"><p class="loader__name">Md Mosfeq Anik</p></div>
-      <p class="loader__count">0</p>
-      <div class="loader__bar"></div>
+      <!-- The logo from images/favicon.png, redrawn so its parts can move -->
+      <svg class="loader__logo" viewBox="150 190 1254 1092">
+        <mask id="loader-gap-outer" maskUnits="userSpaceOnUse" x="0" y="0" width="1432" height="1472">
+          <path fill="#fff" d="M0 0h1432v1472H0z" />
+          <path d="M695 479 1174 0h514L952 736z" />
+        </mask>
+        <mask id="loader-gap-inner" maskUnits="userSpaceOnUse" x="0" y="0" width="1432" height="1472">
+          <path fill="#fff" d="M0 0h1432v1472H0z" />
+          <path d="M695 602 791 506V300h340v340H925l-96 96z" />
+        </mask>
+        <g class="loader__target">
+          <g mask="url(#loader-gap-outer)" stroke-width="126">
+            <circle class="loader__ring" cx="695" cy="736" r="469" />
+            <circle class="loader__ring loader__ring--fill" cx="695" cy="736" r="469" pathLength="1" transform="rotate(-45 695 736)" />
+          </g>
+          <g mask="url(#loader-gap-inner)" stroke-width="125">
+            <circle class="loader__ring" cx="695" cy="736" r="217.5" />
+            <circle class="loader__ring loader__ring--fill" cx="695" cy="736" r="217.5" pathLength="1" transform="rotate(-45 695 736)" />
+          </g>
+        </g>
+        <path class="loader__dart" d="M852 540V410L1050 212a31 31 0 0 1 54 22v94h93a31 31 0 0 1 22 53L1021 579H891L717 758a31 31 0 0 1-44-44z" />
+        <path fill="currentColor" fill-rule="evenodd" d="M925 468h206l259 756h-170l-53-173H889l-53 173H666zM1028 640l-96 287h192z" />
+      </svg>
+      <div class="loader__info"><span class="loader__name">Md Mosfeq Anik</span><span class="loader__count">0%</span></div>
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
